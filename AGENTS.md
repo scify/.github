@@ -29,6 +29,10 @@ A repository that deploys from a branch, for example `production`, also calls
 `production-branch-guard.yml` from `workflow-templates/production-branch-guard.yml`.
 Its required check is `guard / Production Branch Guard`.
 
+A repository with Dependabot auto-merge calls `dependabot-auto-merge.yml` from
+`workflow-templates/dependabot-auto-merge.yml`. It needs "Allow auto-merge" and
+the required check `ci / CI`.
+
 Follow the procedure in
 [Adopt in an existing repository](.github/workflows/README.md#adopt-in-an-existing-repository).
 The [workflow guide](.github/workflows/README.md) lists every input with its
@@ -114,7 +118,7 @@ list every lint tool without `analyse`.
 
 | Path | Contents |
 | --- | --- |
-| `.github/workflows/laravel-ci.yml`, `node-ci.yml`, `security.yml`, `production-branch-guard.yml` | Reusable workflows (`on: workflow_call`) |
+| `.github/workflows/laravel-ci.yml`, `node-ci.yml`, `security.yml`, `production-branch-guard.yml`, `dependabot-auto-merge.yml` | Reusable workflows (`on: workflow_call`) |
 | `.github/workflows/self-check.yml` | CI of this repository. Not reusable |
 | `.github/workflows/README.md` | Workflow guide for callers |
 | `.github/actions/scan-dev-configs/`, `verify-npm-hardening/` | Composite actions that `security.yml` runs |

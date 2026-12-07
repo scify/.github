@@ -40,6 +40,7 @@ deployment secrets, so they will live in a separate private repository.
 | `node-ci.yml` | CI for npm-only applications |
 | `security.yml` | Secret, dev tool config, npm hardening and dependency audit checks |
 | `production-branch-guard.yml` | Pull requests into a deploy branch, for example `production`, only from allowed branches |
+| `dependabot-auto-merge.yml` | Auto-merge of Dependabot minor and patch updates after the required checks pass |
 
 To use them in your application, read the
 [workflow guide](.github/workflows/README.md). It explains how a call works,

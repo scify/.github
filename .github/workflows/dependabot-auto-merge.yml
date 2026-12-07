@@ -1,0 +1,75 @@
+# Reusable auto-merge for Dependabot pull requests.
+#
+# To use it: start from workflow-templates/dependabot-auto-merge.yml and pin the short tag @v0.1
+# (never an exact release such as @v0.1.4). Guide:
+# https://github.com/scify/.github/blob/main/.github/workflows/README.md#dependabot-auto-merge
+#
+# Call it from a repository workflow:
+#
+#   on:
+#     pull_request:
+#   permissions:
+#     contents: write
+#     pull-requests: write
+#   jobs:
+#     auto-merge:
+#       uses: scify/.github/.github/workflows/dependabot-auto-merge.yml@v0.1
+#
+# The job runs only for pull requests that dependabot[bot] opens from a branch of
+# the same repository. It turns on GitHub auto-merge for semver-minor and
+# semver-patch updates. GitHub then merges the pull request when the required
+# checks pass. Major updates and updates of unknown type wait for a person.
+#
+# The caller uses pull_request, not pull_request_target. GitHub blocks
+# pull_request_target in public repositories by default, and this workflow needs
+# no secret other than GITHUB_TOKEN.
+name: Dependabot Auto-Merge
+
+on:
+  workflow_call:
+    inputs:
+      approve:
+        description: "Approve the pull request before auto-merge. Set it when the branch protection requires an approving review. Examples: true, false"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  auto-merge:
+    name: Dependabot Auto-Merge
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch Dependabot metadata
+        id: metadata
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      # Allowlist, not denylist: an empty update type (a version that is not
+      # semver, or a grouped pull request) must not merge without a person.
+      - name: Approve the pull request
+        if: >-
+          inputs.approve &&
+          (steps.metadata.outputs.update-type == 'version-update:semver-minor' ||
+          steps.metadata.outputs.update-type == 'version-update:semver-patch')
+        run: gh pr review --approve "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Enable auto-merge
+        if: >-
+          steps.metadata.outputs.update-type == 'version-update:semver-minor' ||
+          steps.metadata.outputs.update-type == 'version-update:semver-patch'
+        run: gh pr merge --auto --merge "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
