@@ -1,0 +1,6 @@
+{
+    "name": "SciFY Dependabot Auto-Merge",
+    "description": "Turns on auto-merge for Dependabot minor and patch updates, through the shared scify/.github workflow. GitHub merges the pull request when the required checks pass.",
+    "iconName": "octicon git-merge",
+    "categories": ["Automation"]
+}

@@ -10,6 +10,7 @@ from your application, which inputs it accepts, and how to solve common problems
 | [`node-ci.yml`](#node-ci) | CI for npm-only applications (Vue, React, TypeScript SPAs) |
 | [`security.yml`](#security) | Secret, dev tool config, npm hardening and dependency audit checks for any repository |
 | [`production-branch-guard.yml`](#production-branch-guard) | Pull requests into a deploy branch, for example `production`, only from allowed branches such as `main` |
+| [`dependabot-auto-merge.yml`](#dependabot-auto-merge) | Auto-merge of Dependabot minor and patch updates after the required checks pass |
 
 Each workflow file also starts with a comment block that shows a full example call.
 `self-check.yml` is the CI of this repository. Do not call it.
@@ -52,6 +53,7 @@ more rules. SciFY developers with the `scify-devops` Claude Code plugin can run
 - [Node CI](#node-ci)
 - [Security](#security)
 - [Production branch guard](#production-branch-guard)
+- [Dependabot auto-merge](#dependabot-auto-merge)
 - [Troubleshooting](#troubleshooting)
 
 ## How a call works
@@ -172,7 +174,9 @@ workflows. It applies to people and to AI coding agents.
 5. **Remove only what the shared workflows replace.** Delete the old CI and
    security workflow files and every local copy of `scan-dev-configs` or
    `verify-npm-hardening`. Keep every other workflow, for example deployment,
-   Dependabot auto-merge or release workflows.
+   Dependabot auto-merge or release workflows. A local Dependabot auto-merge
+   workflow can move to the shared one later: see
+   [Dependabot auto-merge](#dependabot-auto-merge).
 6. **Run the repository's own checks on the new files.** Run its formatters and
    linters, for example `npm run check` or `composer lint:check`, and
    `actionlint .github/workflows/*.yml`.
@@ -587,6 +591,55 @@ jobs:
 
 A hotfix branch can bring code that `main` does not have. After the merge,
 merge the protected branch back into `main`.
+
+## Dependabot auto-merge
+
+`dependabot-auto-merge.yml` turns on GitHub auto-merge for Dependabot pull
+requests with a semver-minor or semver-patch update. GitHub merges the pull
+request when the required checks pass. A major update, or an update of unknown
+type, waits for a person.
+
+| Job | What it does |
+| --- | --- |
+| `Dependabot Auto-Merge` | Runs only for a pull request that `dependabot[bot]` opens from a branch of the same repository. It reads the update type, approves the pull request if `approve` is set, and turns on auto-merge |
+
+| Input | Default | Example values |
+| --- | --- | --- |
+| `approve` | `false` | `true` when the ruleset of the default branch requires an approving review |
+
+Before you add the caller, set up the repository:
+
+1. Turn on **Allow auto-merge** (Settings → General).
+2. In the ruleset of the default branch, require the status check `ci / CI`.
+
+Without a required check, auto-merge merges the pull request at once, before CI
+runs.
+
+The caller uses `pull_request`, not `pull_request_target`. Since 2 December
+2026, GitHub blocks `pull_request_target` in public repositories by default.
+Dependabot opens its pull requests from branches of the same repository, so the
+`permissions` of the caller give the token write access. The workflow needs no
+other secret.
+
+```yaml
+# .github/workflows/dependabot-auto-merge.yml in your repository
+name: Dependabot Auto-Merge
+
+on:
+  pull_request:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  auto-merge:
+    uses: scify/.github/.github/workflows/dependabot-auto-merge.yml@v0.1
+```
+
+When you replace a local auto-merge workflow, delete the old file in the same
+pull request. Two auto-merge workflows approve and merge the same pull request
+twice.
 
 ## Troubleshooting
 
