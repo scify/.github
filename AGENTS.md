@@ -82,7 +82,11 @@ Rules that cause failures when you break them:
    `scan-dev-configs` or `verify-npm-hardening`.
 
 The npm rules that `security.yml` enforces are in the
-[npm policy](.github/actions/verify-npm-hardening/README.md#policy).
+[npm policy](.github/actions/verify-npm-hardening/README.md#policy), and the
+Composer rules in the
+[Composer policy](.github/actions/verify-composer-hardening/README.md#policy).
+A PHP repository fails the check until its `composer.json` follows the policy.
+Run `/composer-harden` from the `scify-devops` plugin first.
 
 ### Composer script names
 

@@ -14,8 +14,9 @@
 #     security:
 #       uses: scify/.github/.github/workflows/security.yml@v0.1
 #
-# One job runs four checks. GitHub bills each job by the started minute, and
-# each check takes seconds, so one job costs 1 minute where four jobs cost 4.
+# One job runs five checks. GitHub bills each job by the started minute, and
+# each check takes seconds, so one job costs 1 minute where a job per check
+# would cost 5.
 # Every check runs even when an earlier check fails. The job fails if any
 # check failed:
 #   secrets        committed .env files; Gitleaks over the pull request commits,
@@ -23,6 +24,9 @@
 #   dev-configs    scripts and suspicious commands in .vscode/.claude/.cursor/.idea
 #                  (scan-dev-configs action; allow reviewed scripts with allowed-dev-scripts)
 #   npm-hardening  .npmrc and lockfile checks (verify-npm-hardening action)
+#   composer-hardening
+#                  composer.json policy, lock file and bypass checks
+#                  (verify-composer-hardening action)
 #   audit          `composer audit` and `npm audit` against the lock files; npm audit
 #                  runs on the Node.js version from .nvmrc when the repository has one
 #
@@ -41,10 +45,6 @@ on:
         description: PHP version used to run `composer audit`.
         type: string
         default: '8.4'
-      composer-abandoned:
-        description: 'What composer audit does with abandoned packages. One of: ignore, report, fail'
-        type: string
-        default: report
       npm-audit-level:
         description: Lowest npm advisory severity that fails the audit (low, moderate, high, critical).
         type: string
@@ -183,6 +183,17 @@ jobs:
         if: ${{ !cancelled() && hashFiles(format('{0}/package.json', inputs.working-directory)) == '' }}
         run: echo "No package.json, skipping."
 
+      - name: "Composer supply chain hardening: verify composer.json and lock file"
+        id: composer-hardening
+        if: ${{ !cancelled() && hashFiles(format('{0}/composer.json', inputs.working-directory)) != '' }}
+        uses: ./.scify-github/.github/actions/verify-composer-hardening
+        with:
+          working-directory: ${{ inputs.working-directory }}
+
+      - name: "Composer supply chain hardening: no composer.json"
+        if: ${{ !cancelled() && hashFiles(format('{0}/composer.json', inputs.working-directory)) == '' }}
+        run: echo "No composer.json, skipping."
+
       - name: "Dependency audit: set up PHP"
         id: setup-php
         if: ${{ !cancelled() && hashFiles(format('{0}/composer.lock', inputs.working-directory)) != '' }}
@@ -193,15 +204,13 @@ jobs:
           tools: composer:v2
 
       # --locked reads composer.lock, so no `composer install` is needed.
-      # Abandoned packages only get reported by default: a transitive package
-      # without a replacement is not something a pull request can fix.
+      # No --abandoned flag: config.audit.abandoned in composer.json decides,
+      # and the Composer hardening check requires it to be "fail".
       - name: "Dependency audit: composer audit"
         id: composer-audit
         if: ${{ !cancelled() && hashFiles(format('{0}/composer.lock', inputs.working-directory)) != '' }}
         working-directory: ${{ inputs.working-directory }}
-        env:
-          ABANDONED: ${{ inputs.composer-abandoned }}
-        run: composer audit --locked --abandoned="$ABANDONED" --format=table
+        run: composer audit --locked --format=table
 
       # npm checks engines and devEngines in package.json, so npm audit needs the
       # repository's Node.js version, not the one on the runner.
@@ -257,6 +266,7 @@ jobs:
           SECRETS: ${{ steps.env-files.outcome }} ${{ steps.gitleaks-install.outcome }} ${{ steps.gitleaks.outcome }}
           DEV_CONFIGS: ${{ steps.dev-configs.outcome }}
           NPM_HARDENING: ${{ steps.npm-hardening.outcome }}
+          COMPOSER_HARDENING: ${{ steps.composer-hardening.outcome }}
           AUDIT: ${{ steps.setup-php.outcome }} ${{ steps.composer-audit.outcome }} ${{ steps.node.outcome }} ${{ steps.setup-node.outcome }} ${{ steps.npm-audit.outcome }}
         run: |
           result() {
@@ -274,5 +284,6 @@ jobs:
             echo "| Secrets | $(result "$SECRETS") |"
             echo "| Dev tool configs | $(result "$DEV_CONFIGS") |"
             echo "| npm supply chain hardening | $(result "$NPM_HARDENING") |"
+            echo "| Composer supply chain hardening | $(result "$COMPOSER_HARDENING") |"
             echo "| Dependency audit | $(result "$AUDIT") |"
           } | tee -a "$GITHUB_STEP_SUMMARY"
