@@ -27,8 +27,8 @@ deployment secrets, so they will live in a separate private repository.
 | `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `PULL_REQUEST_TEMPLATE.md`, `ISSUE_TEMPLATE/` | Default community health files | Automatic. Applies to every scify repository that has no file of its own. |
 | `profile/README.md` | Organisation profile page | Automatic. Shown on https://github.com/scify. |
 | `workflow-templates/` | Starter workflows | Actions tab → New workflow → "By SciFY". The developer gets a copy. Templates exist for Laravel CI, Node CI and Security. |
-| `.github/workflows/*.yml` | Reusable workflows (`workflow_call`) | Called with `uses: scify/.github/.github/workflows/<name>.yml@v0.1`. One implementation, shared by all callers. |
-| `.github/actions/*/` | Composite actions | Called as a step with `uses: scify/.github/.github/actions/<name>@v0.1`. Each folder has its own README. |
+| `.github/workflows/*.yml` | Reusable workflows (`workflow_call`) | Called with `uses: scify/.github/.github/workflows/<name>.yml@v0.2`. One implementation, shared by all callers. |
+| `.github/actions/*/` | Composite actions | Called as a step with `uses: scify/.github/.github/actions/<name>@v0.2`. Each folder has its own README. |
 | `templates/dependabot-*.yml` | Dependabot configuration | Manual copy to `.github/dependabot.yml`. GitHub has no default mechanism for Dependabot. |
 | `tests/fixtures/`, `scripts/` | Fixture projects and checker scripts for this repository's own CI (`self-check.yml`) | Not used by other repositories. |
 
@@ -64,7 +64,7 @@ From the target repository's root:
 
 ```bash
 mkdir -p .github
-curl -sSfL https://raw.githubusercontent.com/scify/.github/v0.1/templates/dependabot-laravel.yml -o .github/dependabot.yml
+curl -sSfL https://raw.githubusercontent.com/scify/.github/v0.2/templates/dependabot-laravel.yml -o .github/dependabot.yml
 ```
 
 Then enable "Dependabot security updates" in the repository's Security
@@ -80,8 +80,8 @@ template does not reach existing copies. Re-run the command to pick it up.
 This repository is work in progress. Releases follow the usual GitHub Actions
 convention:
 
-- Each release has its own tag, for example `v0.1.1`. It never moves.
-- The short tag, for example `v0.1`, moves to the latest release of that line.
+- Each release has its own tag, for example `v0.2.1`. It never moves.
+- The short tag, for example `v0.2`, moves to the latest release of that line.
   Callers pin to it and receive fixes without a change.
 - Any `v0.x` line may change inputs or defaults. A change that breaks callers
   starts a new line, for example `v0.2`.
@@ -95,15 +95,15 @@ deploy keys cannot change a release. Callers reference workflows by tag, and
 the organisation's SHA pinning policy does not cover reusable workflows, so
 these tags decide what code runs in every caller.
 
-To publish a fix release on the `v0.1` line:
+To publish a fix release on the `v0.2` line:
 
 1. Merge the fix to `main` and wait for a green Self-check.
 2. Tag the release and move the short tag:
 
    ```bash
-   git tag -a v0.1.1 -m v0.1.1 origin/main && git push origin v0.1.1
-   git tag -f -a v0.1 -m v0.1 origin/main && git push -f origin v0.1
-   gh release create v0.1.1 --title v0.1.1 --notes "..."
+   git tag -a v0.2.1 -m v0.2.1 origin/main && git push origin v0.2.1
+   git tag -f -a v0.2 -m v0.2 origin/main && git push -f origin v0.2
+   gh release create v0.2.1 --title v0.2.1 --notes "..."
    ```
 
 To start a new line, update every `@v0.x` reference in the documentation and
@@ -121,7 +121,7 @@ called by tag. So:
 - `laravel-ci.yml` and `node-ci.yml` use no composite actions. They share setup
   steps between jobs with YAML anchors (`&name` and `*name`).
 
-A branch test therefore runs the branch code everywhere. The `@v0.1` references
+A branch test therefore runs the branch code everywhere. The `@v0.2` references
 that remain are in comments and documentation. The self-check fails when they
 differ.
 

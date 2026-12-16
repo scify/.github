@@ -6,7 +6,7 @@
 # Usage (inside a workflow; the reusable workflow passes the pull request values):
 #
 #   steps:
-#     - uses: scify/.github/.github/actions/production-branch-guard@<commit-sha> # v0.1
+#     - uses: scify/.github/.github/actions/production-branch-guard@<commit-sha> # v0.2
 #       with:
 #         allowed-branches: |
 #           main

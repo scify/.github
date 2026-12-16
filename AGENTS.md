@@ -15,8 +15,8 @@ in a different repository, `scify/scify-agent-tools`.
 
 ## Part 1: Use the shared workflows in another repository
 
-**Current release tag: `v0.1`.** Call every workflow with `@v0.1`. This short
-tag moves to each fix release. Never pin an exact release such as `@v0.1.4`,
+**Current release tag: `v0.2`.** Call every workflow with `@v0.2`. This short
+tag moves to each fix release. Never pin an exact release such as `@v0.2.4`,
 even when the release list shows it as "Latest".
 
 | Repository type | Workflows to call | Template |
@@ -42,9 +42,9 @@ the `/ci-setup` skill runs the same procedure.
 Read these files from the release tag, not from `main`:
 
 ```bash
-gh api 'repos/scify/.github/contents/workflow-templates/laravel-ci.yml?ref=v0.1' \
+gh api 'repos/scify/.github/contents/workflow-templates/laravel-ci.yml?ref=v0.2' \
   -H 'Accept: application/vnd.github.raw'
-gh api 'repos/scify/.github/contents/.github/workflows/README.md?ref=v0.1' \
+gh api 'repos/scify/.github/contents/.github/workflows/README.md?ref=v0.2' \
   -H 'Accept: application/vnd.github.raw'
 ```
 
@@ -65,10 +65,10 @@ Rules that cause failures when you break them:
    The service user is `root`/`root`: `phpunit.xml` must not force
    `DB_USERNAME` or `DB_PASSWORD` (see the guide's "Environment and database").
 
-2. **Workflows by tag, actions by SHA.** Call a reusable workflow with `@v0.1`.
+2. **Workflows by tag, actions by SHA.** Call a reusable workflow with `@v0.2`.
    The organisation requires every action in a step to be pinned by full commit
    SHA, also actions from `scify/.github`. Do not call
-   `scify/.github/.github/actions/<name>@v0.1`: it fails. Use `security.yml`
+   `scify/.github/.github/actions/<name>@v0.2`: it fails. Use `security.yml`
    instead, which runs both actions.
 3. **Run the target repository's own checks before you push.** Its formatters
    and linters also check the new workflow files. Then run
@@ -144,7 +144,7 @@ Keep these rules. Each one fixes a failure that happened.
    trailing comment: `uses: actions/checkout@<sha> # v7.0.1`.
 3. **No tag-pinned own actions.** `security.yml` and `production-branch-guard.yml`
    check out this repository at `job.workflow_sha` and run the actions from
-   `./.scify-github/...`. Do not change this to `scify/.github/.github/actions/<name>@v0.1`.
+   `./.scify-github/...`. Do not change this to `scify/.github/.github/actions/<name>@v0.2`.
 4. **No composite actions for setup in the CI workflows.** `laravel-ci.yml` and
    `node-ci.yml` share setup steps through YAML anchors (`&name` in the first
    job, `*name` in the others). A setup step changes in the first job only.
@@ -185,8 +185,8 @@ pull request and read the logs of the jobs that your change affects.
 Releases follow [Versioning](README.md#versioning) in the README:
 
 1. Merge to `main` and wait for a green `Self-check`.
-2. Tag an immutable release, for example `v0.1.4`, and move the short tag
-   `v0.1` to the same commit. The ruleset `protect-release-tags` allows this
+2. Tag an immutable release, for example `v0.2.4`, and move the short tag
+   `v0.2` to the same commit. The ruleset `protect-release-tags` allows this
    only for organisation owners.
 3. Publish GitHub release notes for the new tag.
 
