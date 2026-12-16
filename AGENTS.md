@@ -121,7 +121,7 @@ list every lint tool without `analyse`.
 | `.github/workflows/laravel-ci.yml`, `node-ci.yml`, `security.yml`, `production-branch-guard.yml`, `dependabot-auto-merge.yml` | Reusable workflows (`on: workflow_call`) |
 | `.github/workflows/self-check.yml` | CI of this repository. Not reusable |
 | `.github/workflows/README.md` | Workflow guide for callers |
-| `.github/actions/scan-dev-configs/`, `verify-npm-hardening/` | Composite actions that `security.yml` runs |
+| `.github/actions/scan-dev-configs/`, `verify-npm-hardening/`, `verify-composer-hardening/` | Composite actions that `security.yml` runs |
 | `.github/actions/production-branch-guard/` | Composite action that `production-branch-guard.yml` runs |
 | `workflow-templates/` | Starter workflows for the "New workflow" page, with `.properties.json` files |
 | `templates/` | Dependabot templates that repositories copy |
