@@ -1,0 +1,200 @@
+# Verifies Composer supply chain settings before composer install.
+# Place AFTER checkout and BEFORE composer install.
+#
+# Usage:
+#
+#   steps:
+#     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+#       with:
+#         persist-credentials: false
+#     - uses: scify/.github/.github/actions/verify-composer-hardening@<commit-sha> # v0.1
+#     - run: composer install
+#
+# In a SciFY repository, call the reusable security.yml instead. It runs this
+# action. The organisation requires actions pinned by full commit SHA.
+#
+# Inputs:
+#   working-directory (optional, default: .)
+#     Folder that holds composer.json. The file searches cover only this folder.
+#   min-age (optional, default: 7)
+#     Minimum acceptable cooldown period in days. Must be >= 7.
+
+name: Verify Composer supply chain hardening
+description: Checks composer.json settings, the lock file and repository files before composer install
+
+inputs:
+  working-directory:
+    description: 'Folder that holds composer.json, relative to the repository root. Example: ., backend'
+    required: false
+    default: .
+  min-age:
+    description: Minimum acceptable cooldown period in days
+    required: false
+    default: '7'
+
+runs:
+  using: composite
+  steps:
+    - name: Check required files
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        if [ ! -f composer.lock ]; then
+          echo "::error::composer.lock is missing. Run composer update locally, commit the lock file, and push."
+          exit 1
+        fi
+
+        echo "Required files present: composer.json, composer.lock"
+
+    - name: Verify composer.json settings
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        MIN_AGE: ${{ inputs.min-age }}
+      run: |
+        if ! [ "$MIN_AGE" -ge 7 ] 2>/dev/null; then
+          echo "::error::Invalid min-age input: '${MIN_AGE}'. Must be a number >= 7."
+          exit 1
+        fi
+
+        errors=0
+        fail() {
+          echo "::error::$1"
+          errors=$((errors + 1))
+        }
+
+        # Rule 2: Composer older than 2.11 ignores the cooldown, so composer.json
+        # must make it refuse to run. The lowest version in the constraint is
+        # its lower bound.
+        constraint=$(jq -r '.require.composer // .["require-dev"].composer // empty' composer.json)
+        lowest=$(grep -oE '[0-9]+(\.[0-9]+)*' <<<"$constraint" \
+          | awk -F. '{ printf "%d.%d.%d\n", $1, $2, $3 }' | sort -V | head -n 1 || true)
+        if [ -z "$lowest" ] || [ "$(printf '2.11.0\n%s\n' "$lowest" | sort -V | head -n 1)" != 2.11.0 ]; then
+          fail "composer.json must require \"composer\": \"^2.11\" in require-dev or require. Found: '${constraint:-none}'"
+        fi
+
+        # Rule 3: the period is "<number> <unit>" or an integer in seconds.
+        # `?` keeps jq running when config.policy is false (rule 4 reports it).
+        period=$(jq -r '(.config.policy.cooldown.period)? // empty' composer.json)
+        seconds=""
+        if [[ "$period" =~ ^[0-9]+$ ]]; then
+          seconds=$period
+        elif [[ "$period" =~ ^([0-9]+)\ *(second|minute|hour|day|week)s?$ ]]; then
+          case "${BASH_REMATCH[2]}" in
+            second) unit=1 ;;
+            minute) unit=60 ;;
+            hour) unit=3600 ;;
+            day) unit=86400 ;;
+            week) unit=604800 ;;
+          esac
+          seconds=$((BASH_REMATCH[1] * unit))
+        fi
+        if [ -z "$seconds" ] || [ "$seconds" -lt $((MIN_AGE * 86400)) ]; then
+          fail "config.policy.cooldown.period must be ${MIN_AGE} days or more. Found: '${period:-none}'"
+        fi
+
+        # Rule 4: settings that turn the cooldown off.
+        if [ "$(jq -r '.config.policy' composer.json)" = false ]; then
+          fail "config.policy is false. This turns off the cooldown and the advisory blocking."
+        fi
+        if [ "$(jq -r '(.config.policy.cooldown.block)?' composer.json)" = false ]; then
+          fail "config.policy.cooldown.block is false. This turns off the cooldown."
+        fi
+
+        # Rule 5: every plugin runs code during every Composer command.
+        if [ "$(jq -r '.config["allow-plugins"] | if . == true or (type == "object" and .["*"] == true) then "wildcard" else "ok" end' composer.json)" = wildcard ]; then
+          fail "config.allow-plugins allows every plugin. List each plugin with true or false."
+        fi
+
+        # Rule 6
+        if [ "$(jq -r '.config["secure-http"]' composer.json)" = false ]; then
+          fail "config.secure-http is false. Remove it: Composer then downloads only over HTTPS."
+        fi
+        if [ "$(jq -r '.config["disable-tls"]' composer.json)" = true ]; then
+          fail "config.disable-tls is true. Remove it."
+        fi
+
+        # Rule 14: the project value wins over a global report or ignore.
+        abandoned=$(jq -r '.config.audit.abandoned // empty' composer.json)
+        if [ "$abandoned" != fail ]; then
+          fail "config.audit.abandoned must be \"fail\". Found: '${abandoned:-none}'"
+        fi
+
+        if [ "$errors" -gt 0 ]; then
+          echo "::error::Supply chain hardening check failed. Run /composer-harden or see .github/actions/verify-composer-hardening/README.md."
+          exit 1
+        fi
+
+        echo "Settings verified: composer ${constraint}, cooldown ${period}, abandoned fail, no plugin wildcard, TLS on"
+
+    - name: Check repository files for bypasses
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        # Tracked files in this folder, without dependencies and documentation.
+        # Optional arguments narrow the search to those pathspecs.
+        search() {
+          local pattern=$1
+          shift
+          [ $# -gt 0 ] || set -- .
+          git grep -n -I -E "$pattern" -- "$@" ':(exclude)vendor' ':(exclude)node_modules' ':(exclude)*.md' || true
+        }
+        errors=0
+
+        # Rule 4: variables and flags that turn off the policy or the cooldown.
+        bypass=$(search 'COMPOSER_POLICY(_COOLDOWN_PERIOD|_COOLDOWN_BLOCK)?=0|COMPOSER_NO_(SECURITY_)?BLOCKING=1|--no-cooldown|--no-blocking|--no-security-blocking')
+        if [ -n "$bypass" ]; then
+          echo "::error::Files turn off the Composer policy or cooldown. For a security fix, run composer update --no-cooldown <package> once, locally:"
+          while IFS= read -r line; do echo "::error::  $line"; done <<<"$bypass"
+          errors=$((errors + 1))
+        fi
+
+        # Rule 14: audit settings that accept abandoned packages.
+        abandoned=$(search 'COMPOSER_AUDIT_ABANDONED|--abandoned' | grep -v -E '(COMPOSER_AUDIT_ABANDONED|--abandoned)[=: ]+["'"'"']?fail' || true)
+        if [ -n "$abandoned" ]; then
+          echo "::error::Files set the abandoned-package audit to a value other than fail:"
+          while IFS= read -r line; do echo "::error::  $line"; done <<<"$abandoned"
+          errors=$((errors + 1))
+        fi
+
+        # Rule 8: CI and builds install the locked versions. `composer update`
+        # there ignores the lock file.
+        update=$(search 'composer(\.phar)? +(update|up|u|upgrade)( |$)' \
+          ':(glob).github/workflows/**' ':(glob)**/.gitlab-ci.yml' ':(glob)**/bitbucket-pipelines.yml' \
+          ':(glob)**/Jenkinsfile' ':(glob)**/.circleci/**' ':(glob)**/*Dockerfile*' ':(glob)**/deploy*' ':(glob)**/deploy*/**')
+        if [ -n "$update" ]; then
+          echo "::error::Pipelines, Dockerfiles or deploy scripts run composer update. Use composer install:"
+          while IFS= read -r line; do echo "::error::  $line"; done <<<"$update"
+          errors=$((errors + 1))
+        fi
+
+        if [ "$errors" -gt 0 ]; then
+          exit 1
+        fi
+
+        echo "No bypass flags, no abandoned-package overrides, no composer update in pipelines or deploy files."
+
+    # Rules 10 and 11 warn only: each repository or dev constraint is a decision.
+    - name: Warn about other package sources
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        # Rule 10: the cooldown does not apply to vcs, path and artifact
+        # repositories, and other Composer repositories are not Packagist.
+        jq -r '(.repositories // []) | (if type == "object" then [.[]] else . end)[]
+          | select(type == "object" and has("type"))
+          | select(.type != "composer" or ((.url // "") | test("^https://repo\\.packagist\\.org/?$") | not))
+          | "Repository besides Packagist: \(.type) \(.url // "")"' composer.json \
+          | while IFS= read -r line; do echo "::warning::$line"; done
+
+        # Rule 11: dev versions have no release date, so the cooldown does not apply.
+        jq -r '((.require // {}) + (.["require-dev"] // {})) | to_entries[]
+          | select((.value | startswith("dev-")) or (.value | contains("@dev")))
+          | "Dev constraint: \(.key) \(.value)"' composer.json \
+          | while IFS= read -r line; do echo "::warning::$line"; done
+        if [ "$(jq -r '.["minimum-stability"] // "stable"' composer.json)" = dev ] \
+          && [ "$(jq -r '.["prefer-stable"] // false' composer.json)" != true ]; then
+          echo "::warning::minimum-stability is dev without prefer-stable: true"
+        fi
+
+        echo "Package sources checked."

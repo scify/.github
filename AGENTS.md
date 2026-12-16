@@ -82,7 +82,11 @@ Rules that cause failures when you break them:
    `scan-dev-configs` or `verify-npm-hardening`.
 
 The npm rules that `security.yml` enforces are in the
-[npm policy](.github/actions/verify-npm-hardening/README.md#policy).
+[npm policy](.github/actions/verify-npm-hardening/README.md#policy), and the
+Composer rules in the
+[Composer policy](.github/actions/verify-composer-hardening/README.md#policy).
+A PHP repository fails the check until its `composer.json` follows the policy.
+Run `/composer-harden` from the `scify-devops` plugin first.
 
 ### Composer script names
 
@@ -121,7 +125,7 @@ list every lint tool without `analyse`.
 | `.github/workflows/laravel-ci.yml`, `node-ci.yml`, `security.yml`, `production-branch-guard.yml`, `dependabot-auto-merge.yml` | Reusable workflows (`on: workflow_call`) |
 | `.github/workflows/self-check.yml` | CI of this repository. Not reusable |
 | `.github/workflows/README.md` | Workflow guide for callers |
-| `.github/actions/scan-dev-configs/`, `verify-npm-hardening/` | Composite actions that `security.yml` runs |
+| `.github/actions/scan-dev-configs/`, `verify-npm-hardening/`, `verify-composer-hardening/` | Composite actions that `security.yml` runs |
 | `.github/actions/production-branch-guard/` | Composite action that `production-branch-guard.yml` runs |
 | `workflow-templates/` | Starter workflows for the "New workflow" page, with `.properties.json` files |
 | `templates/` | Dependabot templates that repositories copy |

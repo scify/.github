@@ -7,10 +7,12 @@
 #   - every workflow template .properties.json file parses
 #   - every internal `scify/.github/...@vX` reference uses the same release tag
 #   - the composite actions pass on good fixtures and fail on bad ones
+#     (verify-composer-hardening runs in tests/fixtures/security)
 #   - production-branch-guard accepts allowed branches and rejects other branches,
 #     forks and a missing source; the reusable workflow runs on this pull request
 #   - security.yml runs on this repository (it loads its actions by job.workflow_sha),
-#     and on tests/fixtures/security (composer.lock, package-lock.json, .env template).
+#     and on tests/fixtures/security (hardened composer.json and composer.lock,
+#     package-lock.json, .env template).
 #     The fixture fails unless npm audit runs on the Node.js from its .nvmrc
 #     (devEngines) and skips its dev dependency braces (an advisory without a fix)
 #   - smoke tests: laravel-ci.yml and node-ci.yml run against the fixture
@@ -167,19 +169,74 @@ jobs:
         continue-on-error: true
         uses: ./.github/actions/verify-npm-hardening
 
+      # The Composer checks search the files of working-directory, so they run
+      # in the fixture folder, not in a copy at the workspace root.
+      - name: verify-composer-hardening passes on the hardened fixture
+        uses: ./.github/actions/verify-composer-hardening
+        with:
+          working-directory: tests/fixtures/security
+
+      - name: Remove the cooldown from composer.json
+        working-directory: tests/fixtures/security
+        run: |
+          cp composer.json composer.json.orig
+          jq 'del(.config.policy)' composer.json.orig > composer.json
+
+      - name: verify-composer-hardening without a cooldown
+        id: composer-weak
+        continue-on-error: true
+        uses: ./.github/actions/verify-composer-hardening
+        with:
+          working-directory: tests/fixtures/security
+
+      # The file searches read tracked files only, so the script is staged.
+      - name: Restore composer.json and add a deploy script that runs composer update
+        working-directory: tests/fixtures/security
+        run: |
+          mv composer.json.orig composer.json
+          printf '#!/bin/sh\ncomposer update --no-dev\n' > deploy/deploy.sh
+          git add deploy/deploy.sh
+
+      - name: verify-composer-hardening with composer update in a deploy script
+        id: composer-update
+        continue-on-error: true
+        uses: ./.github/actions/verify-composer-hardening
+        with:
+          working-directory: tests/fixtures/security
+
+      - name: Remove the deploy script and composer.lock
+        working-directory: tests/fixtures/security
+        run: |
+          git rm -q -f deploy/deploy.sh
+          rm composer.lock
+
+      - name: verify-composer-hardening without composer.lock
+        id: composer-nolock
+        continue-on-error: true
+        uses: ./.github/actions/verify-composer-hardening
+        with:
+          working-directory: tests/fixtures/security
+
       - name: The broken fixtures failed
         env:
           SCAN: ${{ steps.scan-blocked.outcome }}
           NPM: ${{ steps.npm-weak.outcome }}
           LOOKALIKE: ${{ steps.npm-lookalike.outcome }}
+          COMPOSER_WEAK: ${{ steps.composer-weak.outcome }}
+          COMPOSER_UPDATE: ${{ steps.composer-update.outcome }}
+          COMPOSER_NOLOCK: ${{ steps.composer-nolock.outcome }}
         run: |
           echo "scan-dev-configs without allowlist: $SCAN"
           echo "verify-npm-hardening without min-release-age: $NPM"
           echo "verify-npm-hardening with a look-alike registry: $LOOKALIKE"
-          if [ "$SCAN" != failure ] || [ "$NPM" != failure ] || [ "$LOOKALIKE" != failure ]; then
+          echo "verify-composer-hardening without a cooldown: $COMPOSER_WEAK"
+          echo "verify-composer-hardening with composer update in a deploy script: $COMPOSER_UPDATE"
+          echo "verify-composer-hardening without composer.lock: $COMPOSER_NOLOCK"
+          for outcome in "$SCAN" "$NPM" "$LOOKALIKE" "$COMPOSER_WEAK" "$COMPOSER_UPDATE" "$COMPOSER_NOLOCK"; do
+            [ "$outcome" = failure ] && continue
             echo "::error::An action passed on a fixture that it must reject."
             exit 1
-          fi
+          done
 
   branch-guard-action:
     name: Production branch guard action
