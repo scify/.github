@@ -454,11 +454,17 @@ already built the application when the browser tests start.
 
 ## Security
 
-`security.yml` runs four independent checks. Each check runs only when the
+`security.yml` runs four checks in one job, `Security`, so the pull request
+shows one check: `security / Security`. GitHub bills each job by the started
+minute, and each check takes seconds. One job costs 1 minute a run, where four
+jobs cost 4. Every check runs even when an earlier check fails, and the job
+fails if any check failed. The name of each step starts with its check, for
+example `Secrets: run Gitleaks`. The last step, `Summary`, writes the result of
+each check to the run summary: open the run to see which check failed. Each check runs only when the
 repository has the matching files. So the same call works for Laravel,
 npm-only and PHP-only repositories.
 
-| Job | What it checks |
+| Check (step name prefix) | What it checks |
 | --- | --- |
 | `Secrets` | Committed `.env` files anywhere in the repository, and Gitleaks. On a pull request, Gitleaks scans only the pull request's commits. On push and schedule, it scans the full git history. Examples, `.env.testing`, `.env.ci` and templates (`.dist`, `.sample`, `.template`, `.tpl`, `.j2`, `.jinja`, `.jinja2`) are allowed |
 | `Dev tool configs` | Script files and suspicious commands in `.vscode`, `.claude`, `.cursor` and `.idea`. See [`scan-dev-configs`](../actions/scan-dev-configs/README.md) |
@@ -654,8 +660,8 @@ twice.
 | `Environment file '...' not found` (Laravel) | Your repository has no `.env.testing` and no `.env.example`, or `env-file` points to a missing file. |
 | Browser tests also run in `Backend tests` (Laravel) | Exclude the browser suite in `test-command`, for example `vendor/bin/pest --exclude-testsuite=Browser`. |
 | `Environment files are committed to the repository` | A real env file, such as `.env` or `.env.production`, is committed. Remove it and rotate its secrets. A template must end in `.example`, `.dist`, `.sample`, `.template`, `.tpl`, `.j2`, `.jinja` or `.jinja2`. |
-| `Found 1 abandoned package` fails the `Dependency audit` job | The caller sets `composer-abandoned: fail`. Replace the package, or set `composer-abandoned: report`. |
-| `leaks found` in the `Secrets` job | Gitleaks found a secret. Rotate it first: removing it from the code does not remove it from the git history. If the finding is a false positive, add its fingerprint (printed in the log, for example `abc123:config/app.php:generic-api-key:12`) as one line to `.gitleaksignore` in the repository root. |
+| `Found 1 abandoned package` fails the `Dependency audit: composer audit` step | The caller sets `composer-abandoned: fail`. Replace the package, or set `composer-abandoned: report`. |
+| `leaks found` in the `Secrets: run Gitleaks` step | Gitleaks found a secret. Rotate it first: removing it from the code does not remove it from the git history. If the finding is a false positive, add its fingerprint (printed in the log, for example `abc123:config/app.php:generic-api-key:12`) as one line to `.gitleaksignore` in the repository root. |
 | The weekly security run stopped | GitHub disables scheduled workflows in a public repository after 60 days without activity. Open the workflow in the **Actions** tab and click **Enable workflow**. |
 | `Script files found in dev tool directories` | A script file is in `.vscode`, `.claude`, `.cursor` or `.idea`. Remove it, or review it and add it to `allowed-dev-scripts`. |
 | PHPStan or Rector re-analyse every file on each run | `analysis-cache-paths` does not match `tmpDir` in `phpstan.neon` or `cacheDirectory` in `rector.php`. |

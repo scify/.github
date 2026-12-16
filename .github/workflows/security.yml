@@ -14,7 +14,10 @@
 #     security:
 #       uses: scify/.github/.github/workflows/security.yml@v0.1
 #
-# Jobs, all independent:
+# One job runs four checks. GitHub bills each job by the started minute, and
+# each check takes seconds, so one job costs 1 minute where four jobs cost 4.
+# Every check runs even when an earlier check fails. The job fails if any
+# check failed:
 #   secrets        committed .env files; Gitleaks over the pull request commits,
 #                  or the full history on push and schedule
 #   dev-configs    scripts and suspicious commands in .vscode/.claude/.cursor/.idea
@@ -75,10 +78,14 @@ permissions:
   contents: read
 
 jobs:
-  secrets:
-    name: Secrets
+  security:
+    name: Security
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    # Every step after the checkout runs with `!cancelled()`, so a failed
+    # check does not skip the checks after it. The secrets and dev-config
+    # checks read the repository root. The npm and audit steps read
+    # working-directory.
     steps:
       - name: Check out repository with full history
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -88,7 +95,9 @@ jobs:
 
       # The whole repository, not only working-directory. Examples, test files
       # and templates (.dist, .sample, .template, .tpl, Jinja) are allowed.
-      - name: Check for committed environment files
+      - name: "Secrets: check for committed environment files"
+        id: env-files
+        if: ${{ !cancelled() }}
         run: |
           found=$(find . -type f -name '.env*' \
             -not -path '*/vendor/*' -not -path '*/node_modules/*' -not -path './.git/*' \
@@ -103,7 +112,9 @@ jobs:
           fi
           echo "No environment files committed."
 
-      - name: Install Gitleaks
+      - name: "Secrets: install Gitleaks"
+        id: gitleaks-install
+        if: ${{ !cancelled() }}
         env:
           VERSION: 8.30.1
           SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
@@ -116,7 +127,9 @@ jobs:
 
       # Gitleaks also reads .gitleaksignore (fingerprints of accepted findings)
       # from the repository root by itself.
-      - name: Run Gitleaks
+      - name: "Secrets: run Gitleaks"
+        id: gitleaks
+        if: ${{ !cancelled() }}
         env:
           EVENT: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -138,20 +151,11 @@ jobs:
           fi
           ./gitleaks "${args[@]}" .
 
-  dev-configs:
-    name: Dev tool configs
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
       # The org requires actions pinned by SHA, so this workflow cannot call its
       # own actions by tag. It checks out scify/.github at the exact commit of
       # this workflow file and runs the actions from a local path.
       - name: Check out the shared actions
+        if: ${{ !cancelled() }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ job.workflow_repository }}
@@ -159,62 +163,29 @@ jobs:
           path: .scify-github
           persist-credentials: false
 
-      - name: Scan dev tool config directories
+      - name: "Dev tool configs: scan config directories"
+        id: dev-configs
+        if: ${{ !cancelled() }}
         uses: ./.scify-github/.github/actions/scan-dev-configs
         with:
           strict: ${{ inputs.strict-dev-configs }}
           allowed-scripts: ${{ inputs.allowed-dev-scripts }}
 
-  npm-hardening:
-    name: npm supply chain hardening
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    defaults:
-      run:
-        working-directory: ${{ inputs.working-directory }}
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      # The org requires actions pinned by SHA, so this workflow cannot call its
-      # own actions by tag. It checks out scify/.github at the exact commit of
-      # this workflow file and runs the actions from a local path.
-      - name: Check out the shared actions
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: ${{ job.workflow_repository }}
-          ref: ${{ job.workflow_sha }}
-          path: .scify-github
-          persist-credentials: false
-
-      - name: Verify npm hardening
-        if: hashFiles(format('{0}/package.json', inputs.working-directory)) != ''
+      - name: "npm supply chain hardening: verify .npmrc and lockfile"
+        id: npm-hardening
+        if: ${{ !cancelled() && hashFiles(format('{0}/package.json', inputs.working-directory)) != '' }}
         uses: ./.scify-github/.github/actions/verify-npm-hardening
         with:
           working-directory: ${{ inputs.working-directory }}
           min-age: ${{ inputs.npm-min-release-age }}
 
-      - name: No package.json
-        if: hashFiles(format('{0}/package.json', inputs.working-directory)) == ''
+      - name: "npm supply chain hardening: no package.json"
+        if: ${{ !cancelled() && hashFiles(format('{0}/package.json', inputs.working-directory)) == '' }}
         run: echo "No package.json, skipping."
 
-  audit:
-    name: Dependency audit
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: ${{ inputs.working-directory }}
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up PHP
-        if: hashFiles(format('{0}/composer.lock', inputs.working-directory)) != ''
+      - name: "Dependency audit: set up PHP"
+        id: setup-php
+        if: ${{ !cancelled() && hashFiles(format('{0}/composer.lock', inputs.working-directory)) != '' }}
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: ${{ inputs.php-version }}
@@ -224,17 +195,20 @@ jobs:
       # --locked reads composer.lock, so no `composer install` is needed.
       # Abandoned packages only get reported by default: a transitive package
       # without a replacement is not something a pull request can fix.
-      - name: Composer audit
-        if: hashFiles(format('{0}/composer.lock', inputs.working-directory)) != ''
+      - name: "Dependency audit: composer audit"
+        id: composer-audit
+        if: ${{ !cancelled() && hashFiles(format('{0}/composer.lock', inputs.working-directory)) != '' }}
+        working-directory: ${{ inputs.working-directory }}
         env:
           ABANDONED: ${{ inputs.composer-abandoned }}
         run: composer audit --locked --abandoned="$ABANDONED" --format=table
 
       # npm checks engines and devEngines in package.json, so npm audit needs the
       # repository's Node.js version, not the one on the runner.
-      - name: Find the Node.js version file
+      - name: "Dependency audit: find the Node.js version file"
         id: node
-        if: hashFiles(format('{0}/package-lock.json', inputs.working-directory)) != ''
+        if: ${{ !cancelled() && hashFiles(format('{0}/package-lock.json', inputs.working-directory)) != '' }}
+        working-directory: ${{ inputs.working-directory }}
         env:
           NODE_VERSION_FILE: ${{ inputs.node-version-file }}
           WORKING_DIRECTORY: ${{ inputs.working-directory }}
@@ -247,16 +221,19 @@ jobs:
             echo "No .nvmrc, npm audit uses the Node.js of the runner."
           fi
 
-      - name: Set up Node.js
-        if: steps.node.outputs.file != ''
+      - name: "Dependency audit: set up Node.js"
+        id: setup-node
+        if: ${{ !cancelled() && steps.node.outputs.file != '' }}
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: ${{ steps.node.outputs.file }}
           # npm audit reads the lock file only; there is nothing to cache.
           package-manager-cache: false
 
-      - name: npm audit
-        if: hashFiles(format('{0}/package-lock.json', inputs.working-directory)) != ''
+      - name: "Dependency audit: npm audit"
+        id: npm-audit
+        if: ${{ !cancelled() && hashFiles(format('{0}/package-lock.json', inputs.working-directory)) != '' }}
+        working-directory: ${{ inputs.working-directory }}
         env:
           LEVEL: ${{ inputs.npm-audit-level }}
           OMIT_DEV: ${{ inputs.npm-audit-omit-dev }}
@@ -267,6 +244,35 @@ jobs:
           fi
           npm audit "${args[@]}"
 
-      - name: Nothing to audit
-        if: hashFiles(format('{0}/composer.lock', inputs.working-directory), format('{0}/package-lock.json', inputs.working-directory)) == ''
+      - name: "Dependency audit: nothing to audit"
+        if: ${{ !cancelled() && hashFiles(format('{0}/composer.lock', inputs.working-directory), format('{0}/package-lock.json', inputs.working-directory)) == '' }}
         run: echo "No composer.lock or package-lock.json, skipping."
+
+      # One line per check, so a failed secrets check is visible next to a
+      # failed dependency audit. Each variable holds the outcomes of the
+      # steps of one check.
+      - name: Summary
+        if: ${{ !cancelled() }}
+        env:
+          SECRETS: ${{ steps.env-files.outcome }} ${{ steps.gitleaks-install.outcome }} ${{ steps.gitleaks.outcome }}
+          DEV_CONFIGS: ${{ steps.dev-configs.outcome }}
+          NPM_HARDENING: ${{ steps.npm-hardening.outcome }}
+          AUDIT: ${{ steps.setup-php.outcome }} ${{ steps.composer-audit.outcome }} ${{ steps.node.outcome }} ${{ steps.setup-node.outcome }} ${{ steps.npm-audit.outcome }}
+        run: |
+          result() {
+            case " $1 " in
+              *" failure "*) echo "❌ failed" ;;
+              *" success "*) echo "✅ passed" ;;
+              *) echo "➖ skipped (no matching files)" ;;
+            esac
+          }
+          {
+            echo "### Security checks"
+            echo
+            echo "| Check | Result |"
+            echo "| --- | --- |"
+            echo "| Secrets | $(result "$SECRETS") |"
+            echo "| Dev tool configs | $(result "$DEV_CONFIGS") |"
+            echo "| npm supply chain hardening | $(result "$NPM_HARDENING") |"
+            echo "| Dependency audit | $(result "$AUDIT") |"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
