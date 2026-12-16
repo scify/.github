@@ -467,7 +467,7 @@ npm-only and PHP-only repositories.
 | Check (step name prefix) | What it checks |
 | --- | --- |
 | `Secrets` | Committed `.env` files anywhere in the repository, and Gitleaks. On a pull request, Gitleaks scans only the pull request's commits. On push and schedule, it scans the full git history. Examples, `.env.testing`, `.env.ci` and templates (`.dist`, `.sample`, `.template`, `.tpl`, `.j2`, `.jinja`, `.jinja2`) are allowed |
-| `Dev tool configs` | Script files and suspicious commands in `.vscode`, `.claude`, `.cursor` and `.idea`. See [`scan-dev-configs`](../actions/scan-dev-configs/README.md) |
+| `Dev tool configs` | Script files and suspicious commands in `.vscode`, `.claude`, `.cursor`, `.idea` and `.ddev`. See [`scan-dev-configs`](../actions/scan-dev-configs/README.md) |
 | `npm supply chain hardening` | `.npmrc` settings and lockfile. See [`verify-npm-hardening`](../actions/verify-npm-hardening/README.md) |
 | `Composer supply chain hardening` | `composer.json` settings (Composer 2.11 constraint, cooldown, plugins, TLS, abandoned packages), `composer.lock`, and bypass flags or `composer update` in the files of `working-directory`. See [`verify-composer-hardening`](../actions/verify-composer-hardening/README.md) |
 | `Dependency audit` | `composer audit --locked` (`config.audit.abandoned` in `composer.json` decides about abandoned packages) and `npm audit` against the lock files. No install is needed. `npm audit` runs on the Node.js version from `.nvmrc`, so `engines` and `devEngines` in `package.json` apply |
@@ -664,7 +664,7 @@ twice.
 | `Supply chain hardening check failed` in the `Composer supply chain hardening` step | `composer.json` misses a setting of the Composer policy. Run `/composer-harden` from the `scify-devops` plugin, or see [`verify-composer-hardening`](../actions/verify-composer-hardening/README.md). |
 | `leaks found` in the `Secrets: run Gitleaks` step | Gitleaks found a secret. Rotate it first: removing it from the code does not remove it from the git history. If the finding is a false positive, add its fingerprint (printed in the log, for example `abc123:config/app.php:generic-api-key:12`) as one line to `.gitleaksignore` in the repository root. |
 | The weekly security run stopped | GitHub disables scheduled workflows in a public repository after 60 days without activity. Open the workflow in the **Actions** tab and click **Enable workflow**. |
-| `Script files found in dev tool directories` | A script file is in `.vscode`, `.claude`, `.cursor` or `.idea`. Remove it, or review it and add it to `allowed-dev-scripts`. |
+| `Script files found in dev tool directories` | A script file is in `.vscode`, `.claude`, `.cursor`, `.idea` or `.ddev`. Remove it, or review it and add it to `allowed-dev-scripts`. |
 | PHPStan or Rector re-analyse every file on each run | `analysis-cache-paths` does not match `tmpDir` in `phpstan.neon` or `cacheDirectory` in `rector.php`. |
 | Pint checks every file on each run, with a custom `lint-command` | Pint has no cache file, or `analysis-cache-paths` does not include it. See [Laravel auto-detection](#laravel-auto-detection). |
 

@@ -11,6 +11,7 @@
 #       with:
 #         allowed-scripts: |
 #           .claude/hooks/*.sh
+#           .ddev/commands/*/*
 #         strict: 'false'
 #
 # Checks:
@@ -19,7 +20,7 @@
 #   2. No suspicious commands in any file there (warns, fails with strict: true)
 
 name: Scan dev tool configs
-description: Checks .vscode, .claude, .cursor and .idea directories for scripts and suspicious commands
+description: Checks .vscode, .claude, .cursor, .idea and .ddev directories for scripts and suspicious commands
 
 inputs:
   allowed-scripts:
@@ -39,7 +40,7 @@ runs:
       shell: bash
       run: |
         dirs=""
-        for d in .vscode .claude .cursor .idea; do
+        for d in .vscode .claude .cursor .idea .ddev; do
           [ -d "$d" ] && dirs="$dirs $d"
         done
 

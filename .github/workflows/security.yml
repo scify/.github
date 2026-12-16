@@ -21,7 +21,7 @@
 # check failed:
 #   secrets        committed .env files; Gitleaks over the pull request commits,
 #                  or the full history on push and schedule
-#   dev-configs    scripts and suspicious commands in .vscode/.claude/.cursor/.idea
+#   dev-configs    scripts and suspicious commands in .vscode/.claude/.cursor/.idea/.ddev
 #                  (scan-dev-configs action; allow reviewed scripts with allowed-dev-scripts)
 #   npm-hardening  .npmrc and lockfile checks (verify-npm-hardening action)
 #   composer-hardening

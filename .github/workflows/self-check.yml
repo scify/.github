@@ -132,13 +132,22 @@ jobs:
       - name: scan-dev-configs passes with the hook allowed
         uses: ./.github/actions/scan-dev-configs
         with:
-          allowed-scripts: .claude/hooks/*.sh
+          allowed-scripts: |
+            .claude/hooks/*.sh
+            .ddev/commands/*/*
           strict: 'true'
 
       - name: scan-dev-configs without the allowlist
         id: scan-blocked
         continue-on-error: true
         uses: ./.github/actions/scan-dev-configs
+
+      - name: scan-dev-configs without the DDEV command allowed
+        id: scan-ddev
+        continue-on-error: true
+        uses: ./.github/actions/scan-dev-configs
+        with:
+          allowed-scripts: .claude/hooks/*.sh
 
       - name: verify-npm-hardening passes with the hardened .npmrc
         uses: ./.github/actions/verify-npm-hardening
@@ -220,6 +229,7 @@ jobs:
       - name: The broken fixtures failed
         env:
           SCAN: ${{ steps.scan-blocked.outcome }}
+          SCAN_DDEV: ${{ steps.scan-ddev.outcome }}
           NPM: ${{ steps.npm-weak.outcome }}
           LOOKALIKE: ${{ steps.npm-lookalike.outcome }}
           COMPOSER_WEAK: ${{ steps.composer-weak.outcome }}
@@ -227,12 +237,13 @@ jobs:
           COMPOSER_NOLOCK: ${{ steps.composer-nolock.outcome }}
         run: |
           echo "scan-dev-configs without allowlist: $SCAN"
+          echo "scan-dev-configs without the DDEV command allowed: $SCAN_DDEV"
           echo "verify-npm-hardening without min-release-age: $NPM"
           echo "verify-npm-hardening with a look-alike registry: $LOOKALIKE"
           echo "verify-composer-hardening without a cooldown: $COMPOSER_WEAK"
           echo "verify-composer-hardening with composer update in a deploy script: $COMPOSER_UPDATE"
           echo "verify-composer-hardening without composer.lock: $COMPOSER_NOLOCK"
-          for outcome in "$SCAN" "$NPM" "$LOOKALIKE" "$COMPOSER_WEAK" "$COMPOSER_UPDATE" "$COMPOSER_NOLOCK"; do
+          for outcome in "$SCAN" "$SCAN_DDEV" "$NPM" "$LOOKALIKE" "$COMPOSER_WEAK" "$COMPOSER_UPDATE" "$COMPOSER_NOLOCK"; do
             [ "$outcome" = failure ] && continue
             echo "::error::An action passed on a fixture that it must reject."
             exit 1
