@@ -4,7 +4,7 @@ Composite GitHub Action that scans dev tool configuration directories for signs 
 
 ## What it checks
 
-**Directories scanned:** `.vscode/`, `.claude/`, `.cursor/`, `.idea/`
+**Directories scanned:** `.vscode/`, `.claude/`, `.cursor/`, `.idea/`, `.ddev/`
 
 If none of these directories exist in the repository, the action passes silently.
 
@@ -35,6 +35,7 @@ Editor task files (`.vscode/tasks.json`) and agent permission lists (`.claude/se
   with:
     allowed-scripts: |
       .claude/hooks/*.sh
+      .ddev/commands/*/*
       .vscode/extensions/check.js
     strict: 'true'
 ```
@@ -42,6 +43,14 @@ Editor task files (`.vscode/tasks.json`) and agent permission lists (`.claude/se
 ## Why this exists
 
 Supply chain attacks increasingly target dev tool configs as a persistence and execution vector. Malicious payloads are dropped as `.js` files in `.vscode/` or `.claude/` directories, and triggers are injected into `settings.json`, `tasks.json`, or similar config files to execute them. This action catches both the payload and the trigger.
+
+DDEV is a dev tool too. `ddev start` runs the `hooks` of `.ddev/config.yaml` and builds the images from `.ddev/web-build/Dockerfile.*`. A custom command in `.ddev/commands/` runs when a developer types its name. All of them run on the developer's machine or in a container that mounts the project.
+
+### DDEV projects
+
+Most DDEV projects commit scripts in `.ddev/commands/` and `.ddev/scripts/`. Review them, then list them in `allowed-scripts`, for example `.ddev/commands/*/*` and `.ddev/scripts/*.sh`. A new script in another place then fails the check, and a reviewer sees each new allowed path in the pull request.
+
+A `curl` in a `web-build` Dockerfile or an `npx` in a `config.yaml` hook gives a warning. Keep `strict` off until you have reviewed them.
 
 ## Setup
 

@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+
+## Description: Run the test suite
+## Usage: test
+## Example: "ddev test"
+
+php artisan test "$@"

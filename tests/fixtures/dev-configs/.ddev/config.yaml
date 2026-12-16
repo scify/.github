@@ -1,0 +1,4 @@
+name: dev-configs-fixture
+type: laravel
+docroot: public
+php_version: "8.4"
