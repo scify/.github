@@ -14,7 +14,8 @@
 #             - /
 #             - /resources/app
 #
-# Strategy: security updates only. See dependabot-laravel.yml for the reasoning.
+# Strategy: security updates only, except GitHub Actions (version updates).
+# See dependabot-laravel.yml for the reasoning.
 version: 2
 
 updates:
@@ -60,6 +61,12 @@ updates:
               patterns:
                   - '*'
 
+    #
+    # Version updates are on for this ecosystem only. Every action, including
+    # the shared workflows from scify/.github, is pinned by commit SHA. A SHA
+    # never moves on its own, so without version updates the pins go stale.
+    # Dependabot rewrites the SHA and the `# vX.Y.Z` comment together. One
+    # grouped pull request per week; a new release waits 7 days first.
     - package-ecosystem: github-actions
       directory: /
       schedule:
@@ -67,11 +74,17 @@ updates:
           day: monday
           time: '06:00'
           timezone: Etc/UTC
-      open-pull-requests-limit: 0
+      open-pull-requests-limit: 5
+      cooldown:
+          default-days: 7
       labels:
           - dependencies
           - github-actions
       groups:
+          github-actions:
+              applies-to: version-updates
+              patterns:
+                  - '*'
           github-actions-security:
               applies-to: security-updates
               patterns:

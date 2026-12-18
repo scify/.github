@@ -15,9 +15,11 @@ in a different repository, `scify/scify-agent-tools`.
 
 ## Part 1: Use the shared workflows in another repository
 
-**Current release tag: `v0.2`.** Call every workflow with `@v0.2`. This short
-tag moves to each fix release. Never pin an exact release such as `@v0.2.4`,
-even when the release list shows it as "Latest".
+**Current release: `v0.3.0`.** Call every workflow with the commit SHA of the
+release and the version in a comment: `@<commit-sha> # v0.3.0`. Get the SHA
+with `git ls-remote https://github.com/scify/.github 'refs/tags/v0.3.0^{}'`.
+The tags are annotated: use the SHA of the `^{}` line. Do not call a workflow
+by tag or by `@main`.
 
 | Repository type | Workflows to call | Template |
 | --- | --- | --- |
@@ -42,9 +44,9 @@ the `/ci-setup` skill runs the same procedure.
 Read these files from the release tag, not from `main`:
 
 ```bash
-gh api 'repos/scify/.github/contents/workflow-templates/laravel-ci.yml?ref=v0.2' \
+gh api 'repos/scify/.github/contents/workflow-templates/laravel-ci.yml?ref=v0.3.0' \
   -H 'Accept: application/vnd.github.raw'
-gh api 'repos/scify/.github/contents/.github/workflows/README.md?ref=v0.2' \
+gh api 'repos/scify/.github/contents/.github/workflows/README.md?ref=v0.3.0' \
   -H 'Accept: application/vnd.github.raw'
 ```
 
@@ -65,11 +67,13 @@ Rules that cause failures when you break them:
    The service user is `root`/`root`: `phpunit.xml` must not force
    `DB_USERNAME` or `DB_PASSWORD` (see the guide's "Environment and database").
 
-2. **Workflows by tag, actions by SHA.** Call a reusable workflow with `@v0.2`.
-   The organisation requires every action in a step to be pinned by full commit
-   SHA, also actions from `scify/.github`. Do not call
-   `scify/.github/.github/actions/<name>@v0.2`: it fails. Use `security.yml`
-   instead, which runs both actions.
+2. **Workflows and actions by SHA.** Call a reusable workflow with
+   `@<commit-sha> # v0.3.0`. The organisation requires every action in a step
+   to be pinned by full commit SHA, also actions from `scify/.github`. Do not
+   call `scify/.github/.github/actions/<name>@v0.3.0`: it fails. Use
+   `security.yml` instead, which runs both actions. Copy the Dependabot
+   template too: its `github-actions` version updates move the SHA to each new
+   release.
 3. **Run the target repository's own checks before you push.** Its formatters
    and linters also check the new workflow files. Then run
    `actionlint .github/workflows/*.yml`.
@@ -144,7 +148,7 @@ Keep these rules. Each one fixes a failure that happened.
    trailing comment: `uses: actions/checkout@<sha> # v7.0.1`.
 3. **No tag-pinned own actions.** `security.yml` and `production-branch-guard.yml`
    check out this repository at `job.workflow_sha` and run the actions from
-   `./.scify-github/...`. Do not change this to `scify/.github/.github/actions/<name>@v0.2`.
+   `./.scify-github/...`. Do not change this to `scify/.github/.github/actions/<name>@<sha>`.
 4. **No composite actions for setup in the CI workflows.** `laravel-ci.yml` and
    `node-ci.yml` share setup steps through YAML anchors (`&name` in the first
    job, `*name` in the others). A setup step changes in the first job only.
@@ -159,8 +163,9 @@ Keep these rules. Each one fixes a failure that happened.
 9. **Templates list every input**, commented out, with the extra indentation
    after the `#` (`#   input: value`), so Prettier in a caller repository does
    not move them.
-10. **Every internal `@vX` reference uses the same tag.** The self-check fails
-    otherwise.
+10. **Every internal reference names the same release.** Examples and
+    templates show `@<commit-sha> # vX.Y.Z`, with the SHA of the release once
+    it is tagged. `scripts/check-internal-refs.py` fails otherwise.
 11. **Every check needs a case that must fail.** The `security-actions` job runs
     each action on a broken fixture and expects a failure.
 12. **Write documentation in ASD-STE100 Simplified Technical English**: active
@@ -175,6 +180,7 @@ push:
 actionlint .github/workflows/*.yml   # needs shellcheck on PATH for the run: scripts
 python3 scripts/shellcheck-actions.py
 python3 scripts/check-workflow-docs.py
+python3 scripts/check-internal-refs.py   # needs network: reads the release tag
 ```
 
 The smoke tests (the fixtures in `tests/fixtures/`) run only on GitHub. Open a
@@ -185,10 +191,17 @@ pull request and read the logs of the jobs that your change affects.
 Releases follow [Versioning](README.md#versioning) in the README:
 
 1. Merge to `main` and wait for a green `Self-check`.
-2. Tag an immutable release, for example `v0.2.4`, and move the short tag
-   `v0.2` to the same commit. The ruleset `protect-release-tags` allows this
-   only for organisation owners.
-3. Publish GitHub release notes for the new tag.
+2. Tag an immutable, annotated release, for example `v0.3.1`. Do not create
+   or move short tags such as `v0.3`. The old short tags `v0.1` and `v0.2`
+   stay where they are until no caller uses them. The ruleset
+   `protect-release-tags` allows tags only for organisation owners.
+3. Publish GitHub release notes for the new tag. Name every change that a
+   caller must make, because Dependabot links these notes in its pull request.
+4. On `main`, point every internal reference to the new release: the version
+   in each `# vX.Y.Z` comment, `?ref=` and raw URL, and the SHA from
+   `git ls-remote https://github.com/scify/.github 'refs/tags/vX.Y.Z^{}'`.
+   `scripts/check-internal-refs.py` checks the SHA against the tag. This
+   change needs no release.
 
 Changes to documentation, templates or fixtures only need no release. GitHub
 reads templates from `main`.

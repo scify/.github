@@ -5,7 +5,8 @@
 #   - shellcheck on the bash steps of .github/actions/*/action.yml
 #   - every reusable workflow input and default is in .github/workflows/README.md
 #   - every workflow template .properties.json file parses
-#   - every internal `scify/.github/...@vX` reference uses the same release tag
+#   - every internal `scify/.github/...@<sha> # vX.Y.Z` reference names the same
+#     release, and the SHA is the commit of its tag
 #   - the composite actions pass on good fixtures and fail on bad ones
 #     (verify-composer-hardening runs in tests/fixtures/security)
 #   - production-branch-guard accepts allowed branches and rejects other branches,
@@ -99,18 +100,11 @@ jobs:
             python3 -m json.tool "$file" > /dev/null && echo "ok  $file"
           done
 
-      # security.yml calls the composite actions by tag, and the docs show the
-      # tag in every example. A release must move all of them together.
-      - name: Internal references use one release tag
-        run: |
-          tags=$(grep -rhoE --exclude-dir=.git --exclude-dir=fixtures \
-              'scify/\.github/\.github/(workflows|actions)/[A-Za-z0-9_-][A-Za-z0-9/_.-]*@v[0-9]+(\.[0-9]+)*|raw\.githubusercontent\.com/scify/\.github/v[0-9]+(\.[0-9]+)*|\?ref=v[0-9]+(\.[0-9]+)*' . \
-            | grep -oE 'v[0-9]+(\.[0-9]+)*$' | sort | uniq -c)
-          echo "$tags"
-          if [ "$(echo "$tags" | wc -l)" -ne 1 ]; then
-            echo "::error::Internal references use more than one tag. Update them all to the release tag."
-            exit 1
-          fi
+      # Callers pin a release by SHA with the version in a comment, and the docs
+      # show that form in every example. One commit after each release moves
+      # all of them, and the SHA must be the commit of the tag.
+      - name: Internal references name one release
+        run: python3 scripts/check-internal-refs.py
 
   security-actions:
     name: Security actions
