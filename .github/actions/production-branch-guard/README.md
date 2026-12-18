@@ -24,7 +24,7 @@ The action checks out no code and runs no code from the pull request. It only co
 | `repository` | `github.repository` | This repository, as `owner/name`. A different `head-repository` is a fork |
 
 ```yaml
-- uses: scify/.github/.github/actions/production-branch-guard@<commit-sha> # v0.3.0
+- uses: scify/.github/.github/actions/production-branch-guard@265da0f57766d3618607e2276f4a8d30c3735f9f # v0.3.0
   with:
     allowed-branches: |
       main

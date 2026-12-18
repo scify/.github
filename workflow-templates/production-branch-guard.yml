@@ -22,6 +22,6 @@ permissions:
 
 jobs:
   guard:
-    uses: scify/.github/.github/workflows/production-branch-guard.yml@<commit-sha> # v0.3.0
+    uses: scify/.github/.github/workflows/production-branch-guard.yml@265da0f57766d3618607e2276f4a8d30c3735f9f # v0.3.0
     # with:
     #   allowed-branches: main                        # e.g. a block with main and hotfix/* (one glob per line)

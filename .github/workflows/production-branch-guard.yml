@@ -1,7 +1,7 @@
 # Reusable guard for a branch that deploys, for example production.
 #
 # To use it: start from workflow-templates/production-branch-guard.yml and pin the commit SHA of a
-# release, with the version in a comment: @<commit-sha> # v0.3.0. Guide:
+# release, with the version in a comment: @265da0f57766d3618607e2276f4a8d30c3735f9f # v0.3.0. Guide:
 # https://github.com/scify/.github/blob/main/.github/workflows/README.md#production-branch-guard
 #
 # Call it from a repository workflow:
@@ -14,7 +14,7 @@
 #     contents: read
 #   jobs:
 #     guard:
-#       uses: scify/.github/.github/workflows/production-branch-guard.yml@<commit-sha> # v0.3.0
+#       uses: scify/.github/.github/workflows/production-branch-guard.yml@265da0f57766d3618607e2276f4a8d30c3735f9f # v0.3.0
 #       with:
 #         allowed-branches: |
 #           main
