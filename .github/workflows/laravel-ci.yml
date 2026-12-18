@@ -1,7 +1,7 @@
 # Reusable CI workflow for Laravel repositories.
 #
-# To use it: start from workflow-templates/laravel-ci.yml and pin the short tag @v0.2
-# (never an exact release such as @v0.2.4). Procedure for people and AI agents:
+# To use it: start from workflow-templates/laravel-ci.yml and pin the commit SHA of a
+# release, with the version in a comment: @<commit-sha> # v0.3.0. Procedure for people and AI agents:
 # https://github.com/scify/.github/blob/main/.github/workflows/README.md#adopt-in-an-existing-repository
 #
 # Database: SQLite (the Laravel default in phpunit.xml) needs no service. For
@@ -13,13 +13,13 @@
 #
 #   jobs:
 #     ci:
-#       uses: scify/.github/.github/workflows/laravel-ci.yml@v0.2
+#       uses: scify/.github/.github/workflows/laravel-ci.yml@<commit-sha> # v0.3.0
 #
 # Full call, with example values:
 #
 #   jobs:
 #     ci:
-#       uses: scify/.github/.github/workflows/laravel-ci.yml@v0.2
+#       uses: scify/.github/.github/workflows/laravel-ci.yml@<commit-sha> # v0.3.0
 #       secrets:
 #         CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}   # only with coverage-file
 #       with:

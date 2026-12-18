@@ -27,8 +27,8 @@ deployment secrets, so they will live in a separate private repository.
 | `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `PULL_REQUEST_TEMPLATE.md`, `ISSUE_TEMPLATE/` | Default community health files | Automatic. Applies to every scify repository that has no file of its own. |
 | `profile/README.md` | Organisation profile page | Automatic. Shown on https://github.com/scify. |
 | `workflow-templates/` | Starter workflows | Actions tab → New workflow → "By SciFY". The developer gets a copy. Templates exist for Laravel CI, Node CI and Security. |
-| `.github/workflows/*.yml` | Reusable workflows (`workflow_call`) | Called with `uses: scify/.github/.github/workflows/<name>.yml@v0.2`. One implementation, shared by all callers. |
-| `.github/actions/*/` | Composite actions | Called as a step with `uses: scify/.github/.github/actions/<name>@v0.2`. Each folder has its own README. |
+| `.github/workflows/*.yml` | Reusable workflows (`workflow_call`) | Called with `uses: scify/.github/.github/workflows/<name>.yml@<commit-sha> # v0.3.0` (see [Versioning](#versioning)). One implementation, shared by all callers. |
+| `.github/actions/*/` | Composite actions | Called as a step with `uses: scify/.github/.github/actions/<name>@<commit-sha> # v0.3.0`. Each folder has its own README. |
 | `templates/dependabot-*.yml` | Dependabot configuration | Manual copy to `.github/dependabot.yml`. GitHub has no default mechanism for Dependabot. |
 | `tests/fixtures/`, `scripts/` | Fixture projects and checker scripts for this repository's own CI (`self-check.yml`) | Not used by other repositories. |
 
@@ -64,7 +64,7 @@ From the target repository's root:
 
 ```bash
 mkdir -p .github
-curl -sSfL https://raw.githubusercontent.com/scify/.github/v0.2/templates/dependabot-laravel.yml -o .github/dependabot.yml
+curl -sSfL https://raw.githubusercontent.com/scify/.github/v0.3.0/templates/dependabot-laravel.yml -o .github/dependabot.yml
 ```
 
 Then enable "Dependabot security updates" in the repository's Security
@@ -80,34 +80,40 @@ template does not reach existing copies. Re-run the command to pick it up.
 This repository is work in progress. Releases follow the usual GitHub Actions
 convention:
 
-- Each release has its own tag, for example `v0.2.1`. It never moves.
-- The short tag, for example `v0.2`, moves to the latest release of that line.
-  Callers pin to it and receive fixes without a change.
-- Any `v0.x` line may change inputs or defaults. A change that breaks callers
-  starts a new line, for example `v0.2`.
+- Each release has its own annotated tag, for example `v0.3.0`. It never
+  moves.
+- Callers pin the commit SHA of a release, with the version in a comment:
+  `@<commit-sha> # v0.3.0`. A SHA cannot move, so a caller runs exactly the
+  code it pinned. Dependabot opens a pull request in each caller for each new
+  release, and updates the SHA and the comment.
+- There are no short tags from `v0.3` on. `v0.1` and `v0.2` stay where they
+  are until no caller uses them.
+- Any `v0.x` release may change inputs or defaults. The release notes name
+  every change that a caller must make.
 
 When the workflows have run in real repositories for a while, `v1` becomes the
 first stable line.
 
 The ruleset `protect-release-tags` blocks creating, moving and deleting `v*`
 tags. Only organisation owners can bypass it, so Actions tokens, apps and
-deploy keys cannot change a release. Callers reference workflows by tag, and
-the organisation's SHA pinning policy does not cover reusable workflows, so
-these tags decide what code runs in every caller.
+deploy keys cannot change a release. Dependabot reads the tags to find new
+releases, so the tags still decide which SHA a caller is offered.
 
-To publish a fix release on the `v0.2` line:
+To publish a release:
 
-1. Merge the fix to `main` and wait for a green Self-check.
-2. Tag the release and move the short tag:
+1. Merge the change to `main` and wait for a green Self-check.
+2. Tag the release and publish the notes:
 
    ```bash
-   git tag -a v0.2.1 -m v0.2.1 origin/main && git push origin v0.2.1
-   git tag -f -a v0.2 -m v0.2 origin/main && git push -f origin v0.2
-   gh release create v0.2.1 --title v0.2.1 --notes "..."
+   git tag -a v0.3.1 -m v0.3.1 origin/main && git push origin v0.3.1
+   gh release create v0.3.1 --title v0.3.1 --notes "..."
    ```
 
-To start a new line, update every `@v0.x` reference in the documentation and
-comments to the new tag first. The self-check fails when they differ.
+3. On `main`, point every internal reference to the new release, in one
+   commit: the `# vX.Y.Z` comments, the `?ref=` and raw URLs, and the SHA from
+   `git ls-remote https://github.com/scify/.github 'refs/tags/v0.3.1^{}'`.
+   The self-check fails when the references differ, or when the SHA is not
+   the commit of the tag.
 
 ### Composite actions and the release tag
 
@@ -121,8 +127,8 @@ called by tag. So:
 - `laravel-ci.yml` and `node-ci.yml` use no composite actions. They share setup
   steps between jobs with YAML anchors (`&name` and `*name`).
 
-A branch test therefore runs the branch code everywhere. The `@v0.2` references
-that remain are in comments and documentation. The self-check fails when they
+A branch test therefore runs the branch code everywhere. The `@<commit-sha> # v0.3.0`
+references that remain are in comments and documentation. The self-check fails when they
 differ.
 
 ### Rules for changes
@@ -137,4 +143,5 @@ differ.
   actionlint .github/workflows/*.yml
   python3 scripts/shellcheck-actions.py
   python3 scripts/check-workflow-docs.py
+  python3 scripts/check-internal-refs.py
   ```
