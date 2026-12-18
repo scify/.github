@@ -266,7 +266,7 @@ jobs:
       - name: Make the fixture a library
         working-directory: tests/fixtures/security
         run: |
-          jq 'del(.config.policy.cooldown)' composer.json.orig > composer.json
+          jq 'del(.config.policy.cooldown)' composer.json > composer.json.lib && mv composer.json.lib composer.json
           mkdir -p .github/workflows
           printf 'jobs:\n  test:\n    steps:\n      - run: composer update --prefer-lowest\n' > .github/workflows/ci.yml
           git add .github/workflows/ci.yml
