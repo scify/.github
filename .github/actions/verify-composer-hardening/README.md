@@ -54,7 +54,7 @@ steps:
   - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     with:
       persist-credentials: false
-  - uses: scify/.github/.github/actions/verify-composer-hardening@7b75965079d69c0f15249752c35a664bb5b12b5a # v0.3.1
+  - uses: scify/.github/.github/actions/verify-composer-hardening@be08dd6aeafbc55ecd46febd29075a973aa055c1 # v0.3.2
     with:
       working-directory: .   # the folder with composer.json
       min-age: '7'           # days, 7 or more

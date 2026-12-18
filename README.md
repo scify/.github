@@ -27,8 +27,8 @@ deployment secrets, so they will live in a separate private repository.
 | `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `PULL_REQUEST_TEMPLATE.md`, `ISSUE_TEMPLATE/` | Default community health files | Automatic. Applies to every scify repository that has no file of its own. |
 | `profile/README.md` | Organisation profile page | Automatic. Shown on https://github.com/scify. |
 | `workflow-templates/` | Starter workflows | Actions tab → New workflow → "By SciFY". The developer gets a copy. Templates exist for Laravel CI, Node CI and Security. |
-| `.github/workflows/*.yml` | Reusable workflows (`workflow_call`) | Called with `uses: scify/.github/.github/workflows/<name>.yml@7b75965079d69c0f15249752c35a664bb5b12b5a # v0.3.1` (see [Versioning](#versioning)). One implementation, shared by all callers. |
-| `.github/actions/*/` | Composite actions | Called as a step with `uses: scify/.github/.github/actions/<name>@7b75965079d69c0f15249752c35a664bb5b12b5a # v0.3.1`. Each folder has its own README. |
+| `.github/workflows/*.yml` | Reusable workflows (`workflow_call`) | Called with `uses: scify/.github/.github/workflows/<name>.yml@be08dd6aeafbc55ecd46febd29075a973aa055c1 # v0.3.2` (see [Versioning](#versioning)). One implementation, shared by all callers. |
+| `.github/actions/*/` | Composite actions | Called as a step with `uses: scify/.github/.github/actions/<name>@be08dd6aeafbc55ecd46febd29075a973aa055c1 # v0.3.2`. Each folder has its own README. |
 | `templates/dependabot-*.yml` | Dependabot configuration | Manual copy to `.github/dependabot.yml`. GitHub has no default mechanism for Dependabot. |
 | `tests/fixtures/`, `scripts/` | Fixture projects and checker scripts for this repository's own CI (`self-check.yml`) | Not used by other repositories. |
 
@@ -64,7 +64,7 @@ From the target repository's root:
 
 ```bash
 mkdir -p .github
-curl -sSfL https://raw.githubusercontent.com/scify/.github/v0.3.1/templates/dependabot-laravel.yml -o .github/dependabot.yml
+curl -sSfL https://raw.githubusercontent.com/scify/.github/v0.3.2/templates/dependabot-laravel.yml -o .github/dependabot.yml
 ```
 
 Then enable "Dependabot security updates" in the repository's Security
@@ -83,7 +83,7 @@ convention:
 - Each release has its own annotated tag, for example `v0.3.0`. It never
   moves.
 - Callers pin the commit SHA of a release, with the version in a comment:
-  `@7b75965079d69c0f15249752c35a664bb5b12b5a # v0.3.1`. A SHA cannot move, so a caller runs exactly the
+  `@be08dd6aeafbc55ecd46febd29075a973aa055c1 # v0.3.2`. A SHA cannot move, so a caller runs exactly the
   code it pinned. Dependabot opens a pull request in each caller for each new
   release, and updates the SHA and the comment.
 - There are no short tags from `v0.3` on. `v0.1` and `v0.2` stay where they
@@ -111,7 +111,7 @@ To publish a release:
 
 3. On `main`, point every internal reference to the new release, in one
    commit: the `# vX.Y.Z` comments, the `?ref=` and raw URLs, and the SHA from
-   `git ls-remote https://github.com/scify/.github 'refs/tags/v0.3.1^{}'`.
+   `git ls-remote https://github.com/scify/.github 'refs/tags/v0.3.2^{}'`.
    The self-check fails when the references differ, or when the SHA is not
    the commit of the tag.
 
@@ -127,7 +127,7 @@ called by tag. So:
 - `laravel-ci.yml` and `node-ci.yml` use no composite actions. They share setup
   steps between jobs with YAML anchors (`&name` and `*name`).
 
-A branch test therefore runs the branch code everywhere. The `@7b75965079d69c0f15249752c35a664bb5b12b5a # v0.3.1`
+A branch test therefore runs the branch code everywhere. The `@be08dd6aeafbc55ecd46febd29075a973aa055c1 # v0.3.2`
 references that remain are in comments and documentation. The self-check fails when they
 differ.
 
