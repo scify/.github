@@ -11,10 +11,10 @@
         "policy": {
             "cooldown": {
                 "period": "7 days"
+            },
+            "abandoned": {
+                "audit": "fail"
             }
-        },
-        "audit": {
-            "abandoned": "fail"
         }
     }
 }

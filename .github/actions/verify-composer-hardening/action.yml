@@ -115,9 +115,14 @@ runs:
         fi
 
         # Rule 14: the project value wins over a global report or ignore.
-        abandoned=$(jq -r '.config.audit.abandoned // empty' composer.json)
+        # Composer reads the deprecated config.audit.abandoned only when
+        # config.policy.abandoned is missing, so read the key Composer reads.
+        abandoned=$(jq -r '.config as $c
+          | if ($c.policy | type) == "object" and ($c.policy | has("abandoned"))
+            then (if $c.policy.abandoned == false then "false" else ($c.policy.abandoned.audit? // empty) end)
+            else ($c.audit.abandoned? // empty) end' composer.json)
         if [ "$abandoned" != fail ]; then
-          fail "config.audit.abandoned must be \"fail\". Found: '${abandoned:-none}'"
+          fail "config.policy.abandoned.audit must be \"fail\". Found: '${abandoned:-none}'. Composer ignores the deprecated config.audit.abandoned when config.policy.abandoned exists."
         fi
 
         if [ "$errors" -gt 0 ]; then

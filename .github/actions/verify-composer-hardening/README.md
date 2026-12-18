@@ -21,7 +21,7 @@ The numbers are the rule numbers of the `composer-harden` skill in the `scify-de
 | 11 | No `dev-*` or `@dev` constraints, and `minimum-stability: dev` only with `prefer-stable: true` | warns | Dev versions have no release date, so the cooldown does not apply |
 | 12 | Dependabot or Renovate cooldown | not checked | Checked by the skill |
 | 13 | `composer audit` reports no advisories | not checked here | The `Dependency audit` check of `security.yml` runs it |
-| 14 | `config.audit.abandoned` is `"fail"`, and no file sets `COMPOSER_AUDIT_ABANDONED` or `--abandoned` to another value | fails | Without it, `composer audit` passes with abandoned packages |
+| 14 | `config.policy.abandoned.audit` is `"fail"` (the deprecated `config.audit.abandoned` counts only when `config.policy.abandoned` is missing, as in Composer), and no file sets `COMPOSER_AUDIT_ABANDONED` or `--abandoned` to another value | fails | Without it, `composer audit` passes with abandoned packages |
 
 The file searches (rules 4, 8 and 14) read the tracked files in `working-directory`, without `vendor/`, `node_modules/` and Markdown files. Files outside `working-directory`, for example a Dockerfile at the repository root when `working-directory` is `backend`, are not searched.
 
@@ -32,7 +32,8 @@ Run `/composer-harden` in the repository. It applies the rules above. To apply t
 ```bash
 composer require --dev "composer:^2.11" --no-update --no-plugins --no-scripts
 composer config policy.cooldown.period "7 days"
-composer config audit.abandoned fail
+composer config policy.abandoned.audit fail
+composer config --unset audit.abandoned
 composer update --lock --no-plugins --no-scripts --no-interaction
 ```
 

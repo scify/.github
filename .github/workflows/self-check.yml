@@ -209,6 +209,31 @@ jobs:
         with:
           working-directory: tests/fixtures/security
 
+      # Composer reads the deprecated audit.abandoned only when
+      # policy.abandoned is missing: the old key alone still passes.
+      - name: Move the abandoned setting to the deprecated key
+        working-directory: tests/fixtures/security
+        run: |
+          jq 'del(.config.policy.abandoned) | .config.audit.abandoned = "fail"' composer.json.orig > composer.json
+
+      - name: verify-composer-hardening passes with the deprecated key only
+        uses: ./.github/actions/verify-composer-hardening
+        with:
+          working-directory: tests/fixtures/security
+
+      # Composer ignores the old "fail" here and does not fail on abandoned packages.
+      - name: Set policy.abandoned.audit to ignore and keep the deprecated key at fail
+        working-directory: tests/fixtures/security
+        run: |
+          jq '.config.policy.abandoned.audit = "ignore" | .config.audit.abandoned = "fail"' composer.json.orig > composer.json
+
+      - name: verify-composer-hardening with the abandoned audit ignored
+        id: composer-abandoned
+        continue-on-error: true
+        uses: ./.github/actions/verify-composer-hardening
+        with:
+          working-directory: tests/fixtures/security
+
       # The file searches read tracked files only, so the script is staged.
       - name: Restore composer.json and add a deploy script that runs composer update
         working-directory: tests/fixtures/security
@@ -245,6 +270,7 @@ jobs:
           NPM: ${{ steps.npm-weak.outcome }}
           LOOKALIKE: ${{ steps.npm-lookalike.outcome }}
           COMPOSER_WEAK: ${{ steps.composer-weak.outcome }}
+          COMPOSER_ABANDONED: ${{ steps.composer-abandoned.outcome }}
           COMPOSER_UPDATE: ${{ steps.composer-update.outcome }}
           COMPOSER_NOLOCK: ${{ steps.composer-nolock.outcome }}
         run: |
@@ -254,9 +280,10 @@ jobs:
           echo "verify-npm-hardening without min-release-age: $NPM"
           echo "verify-npm-hardening with a look-alike registry: $LOOKALIKE"
           echo "verify-composer-hardening without a cooldown: $COMPOSER_WEAK"
+          echo "verify-composer-hardening with the abandoned audit ignored: $COMPOSER_ABANDONED"
           echo "verify-composer-hardening with composer update in a deploy script: $COMPOSER_UPDATE"
           echo "verify-composer-hardening without composer.lock: $COMPOSER_NOLOCK"
-          for outcome in "$SCAN" "$SCAN_DDEV" "$SCAN_EXEC_HOST" "$NPM" "$LOOKALIKE" "$COMPOSER_WEAK" "$COMPOSER_UPDATE" "$COMPOSER_NOLOCK"; do
+          for outcome in "$SCAN" "$SCAN_DDEV" "$SCAN_EXEC_HOST" "$NPM" "$LOOKALIKE" "$COMPOSER_WEAK" "$COMPOSER_ABANDONED" "$COMPOSER_UPDATE" "$COMPOSER_NOLOCK"; do
             [ "$outcome" = failure ] && continue
             echo "::error::An action passed on a fixture that it must reject."
             exit 1
