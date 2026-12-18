@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   security:
-    uses: scify/.github/.github/workflows/security.yml@265da0f57766d3618607e2276f4a8d30c3735f9f # v0.3.0
+    uses: scify/.github/.github/workflows/security.yml@7b75965079d69c0f15249752c35a664bb5b12b5a # v0.3.1
     # with:
     #   working-directory: .                          # e.g. frontend (the folder with package.json)
     #   php-version: '8.4'                            # e.g. '8.3' (runs composer audit)

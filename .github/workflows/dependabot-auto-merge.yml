@@ -1,7 +1,7 @@
 # Reusable auto-merge for Dependabot pull requests.
 #
 # To use it: start from workflow-templates/dependabot-auto-merge.yml and pin the commit SHA of a
-# release, with the version in a comment: @265da0f57766d3618607e2276f4a8d30c3735f9f # v0.3.0. Guide:
+# release, with the version in a comment: @7b75965079d69c0f15249752c35a664bb5b12b5a # v0.3.1. Guide:
 # https://github.com/scify/.github/blob/main/.github/workflows/README.md#dependabot-auto-merge
 #
 # Call it from a repository workflow:
@@ -13,7 +13,7 @@
 #     pull-requests: write
 #   jobs:
 #     auto-merge:
-#       uses: scify/.github/.github/workflows/dependabot-auto-merge.yml@265da0f57766d3618607e2276f4a8d30c3735f9f # v0.3.0
+#       uses: scify/.github/.github/workflows/dependabot-auto-merge.yml@7b75965079d69c0f15249752c35a664bb5b12b5a # v0.3.1
 #
 # The job runs only for pull requests that dependabot[bot] opens from a branch of
 # the same repository. It turns on GitHub auto-merge for semver-minor and
