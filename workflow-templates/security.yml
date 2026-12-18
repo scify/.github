@@ -33,5 +33,5 @@ jobs:
     #   npm-min-release-age: '7'                      # e.g. '14' (days, 7 or more)
     #   gitleaks-full-history: false                  # true: pull requests scan the full history too
     #   strict-dev-configs: false                     # true: fail on suspicious commands in dev tool configs
-    #   composer-require-lockfile: true               # false: a PHP library without composer.lock
+    #   composer-library: false                       # true: a PHP library (no composer.lock, CI runs composer update)
     #   allowed-dev-scripts: ''                       # e.g. .claude/hooks/*.sh (one glob per line)

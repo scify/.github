@@ -10,18 +10,20 @@ The numbers are the rule numbers of the `composer-harden` skill in the `scify-de
 | --- | --- | --- | --- |
 | 1 | Composer 2.11.0 or later on developer machines | not checked | CI cannot see developer machines. Rule 2 makes older Composer refuse to run |
 | 2 | `composer.json` requires `"composer"` with a lower bound of 2.11.0 or more, in `require-dev` or `require` | fails | Composer 2.10 and older ignore the cooldown without a warning |
-| 3 | `config.policy.cooldown.period` is 7 days or more (`"7 days"`, `"1 week"` or an integer in seconds); the `min-age` input can raise the minimum | fails | Quarantines new releases. A compromised release is usually removed within days |
+| 3 | `config.policy.cooldown.period` is 7 days or more (`"7 days"`, `"1 week"` or an integer in seconds); the `min-age` input can raise the minimum | fails, except for a library | Quarantines new releases. A compromised release is usually removed within days |
 | 4 | `config.policy` is not `false`, `config.policy.cooldown.block` is not `false`, and no file sets `COMPOSER_POLICY=0`, `COMPOSER_POLICY_COOLDOWN_PERIOD=0`, `COMPOSER_POLICY_COOLDOWN_BLOCK=0`, `COMPOSER_NO_BLOCKING=1`, `COMPOSER_NO_SECURITY_BLOCKING=1`, `--no-cooldown`, `--no-blocking` or `--no-security-blocking` | fails | Each one turns off the cooldown or the advisory blocking |
 | 5 | `config.allow-plugins` is not `true` and has no `"*": true` entry | fails | A plugin runs code during every Composer command |
 | 6 | `config.secure-http` is not `false` and `config.disable-tls` is not `true` | fails | Downloads without TLS can be changed on the way |
-| 7 | `composer.lock` is committed | fails, unless `require-lockfile` is `false` | `composer install` and `composer audit --locked` need it. A library does not commit one: it sets `require-lockfile: false` (in `security.yml`: `composer-require-lockfile: false`) |
-| 8 | No `composer update` in `.github/workflows`, other CI files, Dockerfiles or `deploy*` files and folders | fails | `composer update` ignores the lock file and installs versions nobody reviewed |
+| 7 | `composer.lock` is committed | fails, except for a library | `composer install` and `composer audit --locked` need it |
+| 8 | No `composer update` in `.github/workflows`, other CI files, Dockerfiles or `deploy*` files and folders | fails, except for a library | `composer update` ignores the lock file and installs versions nobody reviewed |
 | 9 | No `--ignore-platform-reqs` outside production builds | not checked | Needs a person to tell a production build from a development build |
 | 10 | No repositories besides Packagist | warns | The cooldown does not apply to `vcs`, `path` and `artifact` repositories |
 | 11 | No `dev-*` or `@dev` constraints, and `minimum-stability: dev` only with `prefer-stable: true` | warns | Dev versions have no release date, so the cooldown does not apply |
 | 12 | Dependabot or Renovate cooldown | not checked | Checked by the skill |
 | 13 | `composer audit` reports no advisories | not checked here | The `Dependency audit` check of `security.yml` runs it |
 | 14 | `config.policy.abandoned.audit` is `"fail"` (the deprecated `config.audit.abandoned` counts only when `config.policy.abandoned` is missing, as in Composer), and no file sets `COMPOSER_AUDIT_ABANDONED` or `--abandoned` to another value | fails | Without it, `composer audit` passes with abandoned packages |
+
+**Libraries.** A PHP library sets the input `library: 'true'` (in `security.yml`: `composer-library: true`). A library commits no `composer.lock`, and its CI runs `composer update` to test the lowest and the newest versions it allows. So rules 7 and 8 do not apply. Rule 3 does not apply either: with no lock file, every CI run resolves fresh, and a cooldown blocks CI whenever a security fix is newer than the period. Composer reads `config.policy` only from the root package, so the apps that install the library keep their own cooldown.
 
 The file searches (rules 4, 8 and 14) read the tracked files in `working-directory`, without `vendor/`, `node_modules/` and Markdown files. Files outside `working-directory`, for example a Dockerfile at the repository root when `working-directory` is `backend`, are not searched.
 

@@ -487,7 +487,7 @@ npm-only and PHP-only repositories.
 | `npm-audit-omit-dev` | `false` (audit all dependencies) | `true` (audit only the production dependencies, `npm audit --omit=dev`) |
 | `node-version-file` | `''` (the `.nvmrc` in `working-directory` when it exists, else the Node.js of the runner) | `.nvmrc`, `frontend/.nvmrc`, `package.json` |
 | `strict-dev-configs` | `false` (warn only) | `true` (fail on suspicious commands) |
-| `composer-require-lockfile` | `true` | `false` for a PHP library that does not commit `composer.lock`. The dependency audit then has nothing to read and is skipped |
+| `composer-library` | `false` | `true` for a PHP library. It has no `composer.lock` and tests with `composer update`, so the Composer hardening check skips rules 3 (cooldown), 7 (lock file) and 8 (`composer update`). The dependency audit has nothing to read and is skipped |
 | `allowed-dev-scripts` | `''` (no scripts allowed) | `.claude/hooks/*.sh` (one glob per line; `*` also matches `/`) |
 
 Run it on pull requests and once a week. The weekly run finds new advisories

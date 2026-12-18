@@ -18,8 +18,10 @@
 #     Folder that holds composer.json. The file searches cover only this folder.
 #   min-age (optional, default: 7)
 #     Minimum acceptable cooldown period in days. Must be >= 7.
-#   require-lockfile (optional, default: true)
-#     false for a library: it passes without composer.lock, with a notice.
+#   library (optional, default: false)
+#     true for a library. A library has no composer.lock and tests with
+#     composer update, so rules 3 (cooldown), 7 (lock file) and 8 (composer
+#     update in CI) do not apply. The apps that install it keep their own.
 
 name: Verify Composer supply chain hardening
 description: Checks composer.json settings, the lock file and repository files before composer install
@@ -33,10 +35,10 @@ inputs:
     description: Minimum acceptable cooldown period in days
     required: false
     default: '7'
-  require-lockfile:
-    description: "'false' for a library that does not commit composer.lock. The check then passes without one."
+  library:
+    description: "'true' for a library: no composer.lock, CI runs composer update. Rules 3 (cooldown), 7 (lock file) and 8 (composer update) then do not apply."
     required: false
-    default: 'true'
+    default: 'false'
 
 runs:
   using: composite
@@ -45,14 +47,14 @@ runs:
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       env:
-        REQUIRE_LOCKFILE: ${{ inputs.require-lockfile }}
+        LIBRARY: ${{ inputs.library }}
       run: |
         if [ ! -f composer.lock ]; then
-          if [ "$REQUIRE_LOCKFILE" = false ]; then
-            echo "::notice::No composer.lock: require-lockfile is false (a library). The dependency audit is skipped."
+          if [ "$LIBRARY" = true ]; then
+            echo "::notice::Library: no composer.lock is required, and the dependency audit is skipped."
             exit 0
           fi
-          echo "::error::composer.lock is missing. Run composer update locally, commit the lock file, and push. A library sets require-lockfile to false."
+          echo "::error::composer.lock is missing. Run composer update locally, commit the lock file, and push. A library sets library to true."
           exit 1
         fi
 
@@ -63,6 +65,7 @@ runs:
       working-directory: ${{ inputs.working-directory }}
       env:
         MIN_AGE: ${{ inputs.min-age }}
+        LIBRARY: ${{ inputs.library }}
       run: |
         if ! [ "$MIN_AGE" -ge 7 ] 2>/dev/null; then
           echo "::error::Invalid min-age input: '${MIN_AGE}'. Must be a number >= 7."
@@ -101,7 +104,11 @@ runs:
           esac
           seconds=$((BASH_REMATCH[1] * unit))
         fi
-        if [ -z "$seconds" ] || [ "$seconds" -lt $((MIN_AGE * 86400)) ]; then
+        # A library resolves fresh in every CI run. A cooldown there blocks CI
+        # whenever a security fix is newer than the period; the apps keep theirs.
+        if [ "$LIBRARY" = true ]; then
+          echo "Library: rule 3 (cooldown) does not apply. Found: '${period:-none}'"
+        elif [ -z "$seconds" ] || [ "$seconds" -lt $((MIN_AGE * 86400)) ]; then
           fail "config.policy.cooldown.period must be ${MIN_AGE} days or more. Found: '${period:-none}'"
         fi
 
@@ -142,11 +149,13 @@ runs:
           exit 1
         fi
 
-        echo "Settings verified: composer ${constraint}, cooldown ${period}, abandoned fail, no plugin wildcard, TLS on"
+        echo "Settings verified: composer ${constraint}, cooldown ${period:-none}, abandoned fail, no plugin wildcard, TLS on"
 
     - name: Check repository files for bypasses
       shell: bash
       working-directory: ${{ inputs.working-directory }}
+      env:
+        LIBRARY: ${{ inputs.library }}
       run: |
         # Tracked files in this folder, without dependencies and documentation.
         # Optional arguments narrow the search to those pathspecs.
@@ -175,8 +184,9 @@ runs:
         fi
 
         # Rule 8: CI and builds install the locked versions. `composer update`
-        # there ignores the lock file.
-        update=$(search 'composer(\.phar)? +(update|up|u|upgrade)( |$)' \
+        # there ignores the lock file. A library has none: it tests with update.
+        update=""
+        [ "$LIBRARY" = true ] || update=$(search 'composer(\.phar)? +(update|up|u|upgrade)( |$)' \
           ':(glob).github/workflows/**' ':(glob)**/.gitlab-ci.yml' ':(glob)**/bitbucket-pipelines.yml' \
           ':(glob)**/Jenkinsfile' ':(glob)**/.circleci/**' ':(glob)**/*Dockerfile*' ':(glob)**/deploy*' ':(glob)**/deploy*/**')
         if [ -n "$update" ]; then
@@ -189,7 +199,11 @@ runs:
           exit 1
         fi
 
-        echo "No bypass flags, no abandoned-package overrides, no composer update in pipelines or deploy files."
+        if [ "$LIBRARY" = true ]; then
+          echo "No bypass flags, no abandoned-package overrides. Library: rule 8 (composer update) does not apply."
+        else
+          echo "No bypass flags, no abandoned-package overrides, no composer update in pipelines or deploy files."
+        fi
 
     # Rules 10 and 11 warn only: each repository or dev constraint is a decision.
     - name: Warn about other package sources
