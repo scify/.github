@@ -1,7 +1,7 @@
 # Reusable security workflow for SciFY repositories.
 #
 # To use it: start from workflow-templates/security.yml and pin the commit SHA of a
-# release, with the version in a comment: @265da0f57766d3618607e2276f4a8d30c3735f9f # v0.3.0. Procedure for people and AI agents:
+# release, with the version in a comment: @7b75965079d69c0f15249752c35a664bb5b12b5a # v0.3.1. Procedure for people and AI agents:
 # https://github.com/scify/.github/blob/main/.github/workflows/README.md#adopt-in-an-existing-repository
 #
 # Call it from a repository workflow:
@@ -12,7 +12,7 @@
 #       - cron: '0 11 * * 1'
 #   jobs:
 #     security:
-#       uses: scify/.github/.github/workflows/security.yml@265da0f57766d3618607e2276f4a8d30c3735f9f # v0.3.0
+#       uses: scify/.github/.github/workflows/security.yml@7b75965079d69c0f15249752c35a664bb5b12b5a # v0.3.1
 #
 # One job runs five checks. GitHub bills each job by the started minute, and
 # each check takes seconds, so one job costs 1 minute where a job per check

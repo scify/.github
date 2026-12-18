@@ -60,13 +60,13 @@ action with the other security checks. See the
 
 To use the action on its own, pin it to a full commit SHA. The organisation
 requires this for every action, including actions from `scify/.github`. A tag
-such as `@v0.3.0` fails. Get the SHA of a release with
-`git ls-remote https://github.com/scify/.github 'refs/tags/v0.3.0^{}'`:
+such as `@v0.3.1` fails. Get the SHA of a release with
+`git ls-remote https://github.com/scify/.github 'refs/tags/v0.3.1^{}'`:
 
 ```yaml
 steps:
   - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-  - uses: scify/.github/.github/actions/verify-npm-hardening@265da0f57766d3618607e2276f4a8d30c3735f9f # v0.3.0
+  - uses: scify/.github/.github/actions/verify-npm-hardening@7b75965079d69c0f15249752c35a664bb5b12b5a # v0.3.1
   - run: npm ci
 ```
 
