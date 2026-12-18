@@ -262,11 +262,20 @@ jobs:
         with:
           working-directory: tests/fixtures/security
 
-      - name: verify-composer-hardening without composer.lock passes for a library
+      # A library: no lock file, no cooldown, and composer update in CI.
+      - name: Make the fixture a library
+        working-directory: tests/fixtures/security
+        run: |
+          jq 'del(.config.policy.cooldown)' composer.json > composer.json.lib && mv composer.json.lib composer.json
+          mkdir -p .github/workflows
+          printf 'jobs:\n  test:\n    steps:\n      - run: composer update --prefer-lowest\n' > .github/workflows/ci.yml
+          git add .github/workflows/ci.yml
+
+      - name: verify-composer-hardening passes for a library
         uses: ./.github/actions/verify-composer-hardening
         with:
           working-directory: tests/fixtures/security
-          require-lockfile: 'false'
+          library: 'true'
 
       - name: The broken fixtures failed
         env:

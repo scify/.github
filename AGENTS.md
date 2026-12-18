@@ -25,7 +25,7 @@ by tag or by `@main`.
 | --- | --- | --- |
 | Laravel (has `artisan` and `composer.json`) | `laravel-ci.yml` and `security.yml` | `workflow-templates/laravel-ci.yml`, `workflow-templates/security.yml` |
 | npm only (has `package.json`, no `composer.json`) | `node-ci.yml` and `security.yml` | `workflow-templates/node-ci.yml`, `workflow-templates/security.yml` |
-| Other (PHP library, WordPress, static site) | `security.yml` only | `workflow-templates/security.yml`. A PHP library without `composer.lock` sets `composer-require-lockfile: false` |
+| Other (PHP library, WordPress, static site) | `security.yml` only | `workflow-templates/security.yml`. A PHP library sets `composer-library: true` |
 
 A repository that deploys from a branch, for example `production`, also calls
 `production-branch-guard.yml` from `workflow-templates/production-branch-guard.yml`.
