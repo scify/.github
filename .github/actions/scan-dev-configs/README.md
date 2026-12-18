@@ -35,7 +35,7 @@ Editor task files (`.vscode/tasks.json`) and agent permission lists (`.claude/se
   with:
     allowed-scripts: |
       .claude/hooks/*.sh
-      .ddev/commands/*/*
+      .ddev/commands/web/*
       .vscode/extensions/check.js
     strict: 'true'
 ```
@@ -48,9 +48,15 @@ DDEV is a dev tool too. `ddev start` runs the `hooks` of `.ddev/config.yaml` and
 
 ### DDEV projects
 
-Most DDEV projects commit scripts in `.ddev/commands/` and `.ddev/scripts/`. Review them, then list them in `allowed-scripts`, for example `.ddev/commands/*/*` and `.ddev/scripts/*.sh`. A new script in another place then fails the check, and a reviewer sees each new allowed path in the pull request.
+Most DDEV projects commit scripts in `.ddev/commands/` and `.ddev/scripts/`. Review them, then list them in `allowed-scripts`, for example `.ddev/commands/web/*` and `.ddev/scripts/*.sh`. A new script in another place then fails the check, and a reviewer sees each new allowed path in the pull request.
 
-A `curl` in a `web-build` Dockerfile or an `npx` in a `config.yaml` hook gives a warning. Keep `strict` off until you have reviewed them.
+Commands in `.ddev/commands/host/` run on the developer's machine, not in a container. List each one by name, for example `.ddev/commands/host/launch`. Do not use `.ddev/commands/*/*`: `*` also matches `/`, so it allows every new file in `host/`.
+
+DDEV merges the `hooks` of every `.ddev/config.*.yaml`. An `exec-host` hook runs a command on the developer's machine at each `ddev start`. The check counts a `.ddev/config*.yaml` file that contains `exec-host` as a script: it fails unless `allowed-scripts` lists the file by name.
+
+An allowed file passes when it changes. Review every change to an allowed file in the pull request.
+
+A `curl` in a `web-build` Dockerfile, or an `npx` or `exec-host` in a `config.yaml` hook, gives a warning. Keep `strict` off until you have reviewed them.
 
 ## Setup
 

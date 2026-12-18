@@ -11,12 +11,13 @@
 #       with:
 #         allowed-scripts: |
 #           .claude/hooks/*.sh
-#           .ddev/commands/*/*
+#           .ddev/commands/web/*
 #         strict: 'false'
 #
 # Checks:
 #   1. No script files in dev tool directories, unless allowed-scripts lists
-#      them (always fails)
+#      them (always fails). A .ddev/config*.yaml with an exec-host hook counts
+#      as a script
 #   2. No suspicious commands in any file there (warns, fails with strict: true)
 
 name: Scan dev tool configs
@@ -70,6 +71,11 @@ runs:
           esac
           [ -x "$1" ] && return 0
           [ "$(head -c 2 "$1" 2>/dev/null)" = '#!' ] && return 0
+          # DDEV merges the hooks of every .ddev/config.*.yaml, and an exec-host
+          # hook runs a command on the developer's machine at `ddev start`.
+          case "$1" in
+            .ddev/config*.yaml|.ddev/config*.yml) grep -q 'exec-host' "$1" && return 0 ;;
+          esac
           return 1
         }
 
@@ -121,7 +127,7 @@ runs:
         # Execution and network patterns that have no business in
         # editor or tool configuration files. Every pattern is anchored
         # on word boundaries so that "async " does not match "nc ".
-        suspicious='\b(curl|wget|Invoke-WebRequest|iwr|powershell|pwsh|certutil|base64|ncat|socat|npx)\b|\b(ba)?sh -c\b|\bchmod \+x\b|\bnc +\S|\bpython3? -c\b|\bnode -e\b|\beval\('
+        suspicious='\b(curl|wget|Invoke-WebRequest|iwr|powershell|pwsh|certutil|base64|ncat|socat|npx)\b|\b(ba)?sh -c\b|\bchmod \+x\b|\bnc +\S|\bpython3? -c\b|\bnode -e\b|\beval\(|\bexec-host\b'
         # grep exits 1 when nothing matches. `|| true` keeps `bash -e` running.
         # shellcheck disable=SC2086
         suspect_files=$(grep -Erl "$suspicious" $DIRS 2>/dev/null || true)
