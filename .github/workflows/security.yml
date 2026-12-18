@@ -204,7 +204,7 @@ jobs:
           tools: composer:v2
 
       # --locked reads composer.lock, so no `composer install` is needed.
-      # No --abandoned flag: config.audit.abandoned in composer.json decides,
+      # No --abandoned flag: config.policy.abandoned.audit in composer.json decides,
       # and the Composer hardening check requires it to be "fail".
       - name: "Dependency audit: composer audit"
         id: composer-audit
