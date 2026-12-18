@@ -23,7 +23,7 @@ These six rules prevent the common mistakes:
    It sets the triggers, `concurrency` and `permissions`. Do not write the
    caller file from scratch.
 2. **Pin the release by SHA.** Call each workflow with the commit SHA of a
-   release and the exact version in a comment: `@<commit-sha> # v0.3.0`. Get
+   release and the exact version in a comment: `@265da0f57766d3618607e2276f4a8d30c3735f9f # v0.3.0`. Get
    the SHA with `git ls-remote https://github.com/scify/.github 'refs/tags/v0.3.0^{}'`.
    The tags are annotated: use the SHA of the `^{}` line. Dependabot opens a
    pull request for each new release.
@@ -82,7 +82,7 @@ concurrency:
 
 jobs:
   ci:                                                     # caller job id
-    uses: scify/.github/.github/workflows/laravel-ci.yml@<commit-sha> # v0.3.0
+    uses: scify/.github/.github/workflows/laravel-ci.yml@265da0f57766d3618607e2276f4a8d30c3735f9f # v0.3.0
     with:                                                 # inputs
       php-version: '8.4'
     secrets:                                              # secrets, only when the workflow declares them
@@ -93,7 +93,7 @@ Rules that apply to every workflow here:
 
 - **Workflows and actions by SHA.** Call the reusable workflows with the
   commit SHA of a release, not a tag and not `@main`:
-  `@<commit-sha> # v0.3.0`. A SHA cannot move, so the caller runs exactly the
+  `@265da0f57766d3618607e2276f4a8d30c3735f9f # v0.3.0`. A SHA cannot move, so the caller runs exactly the
   code it pinned. Dependabot updates the SHA and the comment for each release,
   when the repository's `dependabot.yml` has version updates for
   `github-actions` (see the [Dependabot templates](../../templates)). The
@@ -200,7 +200,7 @@ workflows. It applies to people and to AI coding agents.
 | Pitfall | What happens | Do this |
 | --- | --- | --- |
 | An action from `scify/.github` pinned by tag | The run fails: the organisation requires actions pinned by SHA | Call `security.yml`, which loads its actions by itself. For a direct use, pin the action by SHA |
-| A reusable workflow called by tag or branch, for example `@v0.3.0` or `@main` | A tag or a branch can move, so the caller runs code that it did not pin | Pin the release SHA with the version in a comment: `@<commit-sha> # v0.3.0` |
+| A reusable workflow called by tag or branch, for example `@v0.3.0` or `@main` | A tag or a branch can move, so the caller runs code that it did not pin | Pin the release SHA with the version in a comment: `@265da0f57766d3618607e2276f4a8d30c3735f9f # v0.3.0` |
 | A caller file written from scratch | Missing triggers, for example no CI on pull requests | Start from the template (step 3) |
 | The repository's formatter does not run before the push | CI fails, for example Prettier on the new workflow file | Run the repository's own checks first (step 6) |
 | A commented-out input under `# with:` | Prettier moves the comment, and the uncommented input no longer sits under `with:` | Keep the extra indentation after the `#`, as in the templates: `#   input: value` |
@@ -312,7 +312,7 @@ So a forced `DB_DATABASE` must match `database-name`, and `DB_USERNAME` and
 ```yaml
 jobs:
   ci:
-    uses: scify/.github/.github/workflows/laravel-ci.yml@<commit-sha> # v0.3.0
+    uses: scify/.github/.github/workflows/laravel-ci.yml@265da0f57766d3618607e2276f4a8d30c3735f9f # v0.3.0
     with:
       database-image: mariadb:11.8      # the version that production runs
       test-command: vendor/bin/phpunit
@@ -321,7 +321,7 @@ jobs:
 ```yaml
 jobs:
   ci:
-    uses: scify/.github/.github/workflows/laravel-ci.yml@<commit-sha> # v0.3.0
+    uses: scify/.github/.github/workflows/laravel-ci.yml@265da0f57766d3618607e2276f4a8d30c3735f9f # v0.3.0
     with:
       database-image: postgres:17       # the version that production runs
       database-name: test               # phpunit.xml forces DB_DATABASE=test
@@ -339,7 +339,7 @@ Minimal call, for a standard Laravel application with Pint, PHPStan and Vite:
 ```yaml
 jobs:
   ci:
-    uses: scify/.github/.github/workflows/laravel-ci.yml@<commit-sha> # v0.3.0
+    uses: scify/.github/.github/workflows/laravel-ci.yml@265da0f57766d3618607e2276f4a8d30c3735f9f # v0.3.0
 ```
 
 API without a frontend:
@@ -347,7 +347,7 @@ API without a frontend:
 ```yaml
 jobs:
   ci:
-    uses: scify/.github/.github/workflows/laravel-ci.yml@<commit-sha> # v0.3.0
+    uses: scify/.github/.github/workflows/laravel-ci.yml@265da0f57766d3618607e2276f4a8d30c3735f9f # v0.3.0
     with:
       frontend: false
 ```
@@ -362,7 +362,7 @@ Rector and `npm run check`. Do not use `composer lint:check` there: it includes
 ```yaml
 jobs:
   ci:
-    uses: scify/.github/.github/workflows/laravel-ci.yml@<commit-sha> # v0.3.0
+    uses: scify/.github/.github/workflows/laravel-ci.yml@265da0f57766d3618607e2276f4a8d30c3735f9f # v0.3.0
     with:
       types-command: composer analyse
       analysis-cache-paths: |
@@ -434,7 +434,7 @@ Minimal call, for an application with `lint`, `type-check`, `test` and `build` s
 ```yaml
 jobs:
   ci:
-    uses: scify/.github/.github/workflows/node-ci.yml@<commit-sha> # v0.3.0
+    uses: scify/.github/.github/workflows/node-ci.yml@265da0f57766d3618607e2276f4a8d30c3735f9f # v0.3.0
 ```
 
 Application in a subfolder, with Vitest coverage and Playwright on two browsers:
@@ -442,7 +442,7 @@ Application in a subfolder, with Vitest coverage and Playwright on two browsers:
 ```yaml
 jobs:
   ci:
-    uses: scify/.github/.github/workflows/node-ci.yml@<commit-sha> # v0.3.0
+    uses: scify/.github/.github/workflows/node-ci.yml@265da0f57766d3618607e2276f4a8d30c3735f9f # v0.3.0
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
     with:
@@ -513,7 +513,7 @@ permissions:
 
 jobs:
   security:
-    uses: scify/.github/.github/workflows/security.yml@<commit-sha> # v0.3.0
+    uses: scify/.github/.github/workflows/security.yml@265da0f57766d3618607e2276f4a8d30c3735f9f # v0.3.0
 ```
 
 When a dev tool has an advisory without a fixed release, for example `braces`
@@ -524,7 +524,7 @@ the dev dependencies again when a fix appears:
 ```yaml
 jobs:
   security:
-    uses: scify/.github/.github/workflows/security.yml@<commit-sha> # v0.3.0
+    uses: scify/.github/.github/workflows/security.yml@265da0f57766d3618607e2276f4a8d30c3735f9f # v0.3.0
     with:
       npm-audit-omit-dev: true
 ```
@@ -534,7 +534,7 @@ When your repository keeps hook scripts in `.claude/hooks/`, review them and all
 ```yaml
 jobs:
   security:
-    uses: scify/.github/.github/workflows/security.yml@<commit-sha> # v0.3.0
+    uses: scify/.github/.github/workflows/security.yml@265da0f57766d3618607e2276f4a8d30c3735f9f # v0.3.0
     with:
       allowed-dev-scripts: |
         .claude/hooks/*.sh
@@ -585,7 +585,7 @@ permissions:
 
 jobs:
   guard:
-    uses: scify/.github/.github/workflows/production-branch-guard.yml@<commit-sha> # v0.3.0
+    uses: scify/.github/.github/workflows/production-branch-guard.yml@265da0f57766d3618607e2276f4a8d30c3735f9f # v0.3.0
 ```
 
 To allow hotfix branches as well as `main`:
@@ -593,7 +593,7 @@ To allow hotfix branches as well as `main`:
 ```yaml
 jobs:
   guard:
-    uses: scify/.github/.github/workflows/production-branch-guard.yml@<commit-sha> # v0.3.0
+    uses: scify/.github/.github/workflows/production-branch-guard.yml@265da0f57766d3618607e2276f4a8d30c3735f9f # v0.3.0
     with:
       allowed-branches: |
         main
@@ -645,7 +645,7 @@ permissions:
 
 jobs:
   auto-merge:
-    uses: scify/.github/.github/workflows/dependabot-auto-merge.yml@<commit-sha> # v0.3.0
+    uses: scify/.github/.github/workflows/dependabot-auto-merge.yml@265da0f57766d3618607e2276f4a8d30c3735f9f # v0.3.0
 ```
 
 When you replace a local auto-merge workflow, delete the old file in the same

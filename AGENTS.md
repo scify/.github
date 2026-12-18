@@ -16,7 +16,7 @@ in a different repository, `scify/scify-agent-tools`.
 ## Part 1: Use the shared workflows in another repository
 
 **Current release: `v0.3.0`.** Call every workflow with the commit SHA of the
-release and the version in a comment: `@<commit-sha> # v0.3.0`. Get the SHA
+release and the version in a comment: `@265da0f57766d3618607e2276f4a8d30c3735f9f # v0.3.0`. Get the SHA
 with `git ls-remote https://github.com/scify/.github 'refs/tags/v0.3.0^{}'`.
 The tags are annotated: use the SHA of the `^{}` line. Do not call a workflow
 by tag or by `@main`.
@@ -68,7 +68,7 @@ Rules that cause failures when you break them:
    `DB_USERNAME` or `DB_PASSWORD` (see the guide's "Environment and database").
 
 2. **Workflows and actions by SHA.** Call a reusable workflow with
-   `@<commit-sha> # v0.3.0`. The organisation requires every action in a step
+   `@265da0f57766d3618607e2276f4a8d30c3735f9f # v0.3.0`. The organisation requires every action in a step
    to be pinned by full commit SHA, also actions from `scify/.github`. Do not
    call `scify/.github/.github/actions/<name>@v0.3.0`: it fails. Use
    `security.yml` instead, which runs both actions. Copy the Dependabot

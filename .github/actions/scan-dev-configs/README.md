@@ -31,7 +31,7 @@ Editor task files (`.vscode/tasks.json`) and agent permission lists (`.claude/se
 | `strict` | `'false'` | Fail on suspicious commands instead of warning. One of: `'true'`, `'false'` |
 
 ```yaml
-- uses: scify/.github/.github/actions/scan-dev-configs@<commit-sha> # v0.3.0
+- uses: scify/.github/.github/actions/scan-dev-configs@265da0f57766d3618607e2276f4a8d30c3735f9f # v0.3.0
   with:
     allowed-scripts: |
       .claude/hooks/*.sh
@@ -86,7 +86,7 @@ such as `@v0.3.0` fails. Get the SHA of a release with
 ```yaml
 steps:
   - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-  - uses: scify/.github/.github/actions/scan-dev-configs@<commit-sha> # v0.3.0
+  - uses: scify/.github/.github/actions/scan-dev-configs@265da0f57766d3618607e2276f4a8d30c3735f9f # v0.3.0
 ```
 
 ### 2. Placement
