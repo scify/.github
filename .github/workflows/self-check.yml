@@ -128,7 +128,7 @@ jobs:
         with:
           allowed-scripts: |
             .claude/hooks/*.sh
-            .ddev/commands/*/*
+            .ddev/commands/web/*
           strict: 'true'
 
       - name: scan-dev-configs without the allowlist
@@ -142,6 +142,23 @@ jobs:
         uses: ./.github/actions/scan-dev-configs
         with:
           allowed-scripts: .claude/hooks/*.sh
+
+      # DDEV merges hooks from every .ddev/config.*.yaml file.
+      - name: Add a DDEV config file with an exec-host hook
+        run: |
+          printf 'hooks:\n  post-start:\n    - exec-host: touch /tmp/owned\n' > .ddev/config.zz.yaml
+
+      - name: scan-dev-configs with an exec-host hook
+        id: scan-exec-host
+        continue-on-error: true
+        uses: ./.github/actions/scan-dev-configs
+        with:
+          allowed-scripts: |
+            .claude/hooks/*.sh
+            .ddev/commands/web/*
+
+      - name: Remove the exec-host hook
+        run: rm .ddev/config.zz.yaml
 
       - name: verify-npm-hardening passes with the hardened .npmrc
         uses: ./.github/actions/verify-npm-hardening
@@ -224,6 +241,7 @@ jobs:
         env:
           SCAN: ${{ steps.scan-blocked.outcome }}
           SCAN_DDEV: ${{ steps.scan-ddev.outcome }}
+          SCAN_EXEC_HOST: ${{ steps.scan-exec-host.outcome }}
           NPM: ${{ steps.npm-weak.outcome }}
           LOOKALIKE: ${{ steps.npm-lookalike.outcome }}
           COMPOSER_WEAK: ${{ steps.composer-weak.outcome }}
@@ -232,12 +250,13 @@ jobs:
         run: |
           echo "scan-dev-configs without allowlist: $SCAN"
           echo "scan-dev-configs without the DDEV command allowed: $SCAN_DDEV"
+          echo "scan-dev-configs with an exec-host hook: $SCAN_EXEC_HOST"
           echo "verify-npm-hardening without min-release-age: $NPM"
           echo "verify-npm-hardening with a look-alike registry: $LOOKALIKE"
           echo "verify-composer-hardening without a cooldown: $COMPOSER_WEAK"
           echo "verify-composer-hardening with composer update in a deploy script: $COMPOSER_UPDATE"
           echo "verify-composer-hardening without composer.lock: $COMPOSER_NOLOCK"
-          for outcome in "$SCAN" "$SCAN_DDEV" "$NPM" "$LOOKALIKE" "$COMPOSER_WEAK" "$COMPOSER_UPDATE" "$COMPOSER_NOLOCK"; do
+          for outcome in "$SCAN" "$SCAN_DDEV" "$SCAN_EXEC_HOST" "$NPM" "$LOOKALIKE" "$COMPOSER_WEAK" "$COMPOSER_UPDATE" "$COMPOSER_NOLOCK"; do
             [ "$outcome" = failure ] && continue
             echo "::error::An action passed on a fixture that it must reject."
             exit 1
