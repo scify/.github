@@ -54,7 +54,10 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       # Allowlist, not denylist: an empty update type (a version that is not
-      # semver, or a grouped pull request) must not merge without a person.
+      # semver) must not merge without a person. A grouped pull request gets
+      # the largest update type in the group (fetch-metadata maxSemver), so a
+      # group with a major update waits for a person, and a group of minor and
+      # patch updates merges. A member whose version is not semver does not count.
       - name: Approve the pull request
         if: >-
           inputs.approve &&
