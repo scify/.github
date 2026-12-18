@@ -18,6 +18,8 @@
 #     Folder that holds composer.json. The file searches cover only this folder.
 #   min-age (optional, default: 7)
 #     Minimum acceptable cooldown period in days. Must be >= 7.
+#   require-lockfile (optional, default: true)
+#     false for a library: it passes without composer.lock, with a notice.
 
 name: Verify Composer supply chain hardening
 description: Checks composer.json settings, the lock file and repository files before composer install
@@ -31,6 +33,10 @@ inputs:
     description: Minimum acceptable cooldown period in days
     required: false
     default: '7'
+  require-lockfile:
+    description: "'false' for a library that does not commit composer.lock. The check then passes without one."
+    required: false
+    default: 'true'
 
 runs:
   using: composite
@@ -38,9 +44,15 @@ runs:
     - name: Check required files
       shell: bash
       working-directory: ${{ inputs.working-directory }}
+      env:
+        REQUIRE_LOCKFILE: ${{ inputs.require-lockfile }}
       run: |
         if [ ! -f composer.lock ]; then
-          echo "::error::composer.lock is missing. Run composer update locally, commit the lock file, and push."
+          if [ "$REQUIRE_LOCKFILE" = false ]; then
+            echo "::notice::No composer.lock: require-lockfile is false (a library). The dependency audit is skipped."
+            exit 0
+          fi
+          echo "::error::composer.lock is missing. Run composer update locally, commit the lock file, and push. A library sets require-lockfile to false."
           exit 1
         fi
 

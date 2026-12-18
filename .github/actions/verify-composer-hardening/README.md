@@ -14,7 +14,7 @@ The numbers are the rule numbers of the `composer-harden` skill in the `scify-de
 | 4 | `config.policy` is not `false`, `config.policy.cooldown.block` is not `false`, and no file sets `COMPOSER_POLICY=0`, `COMPOSER_POLICY_COOLDOWN_PERIOD=0`, `COMPOSER_POLICY_COOLDOWN_BLOCK=0`, `COMPOSER_NO_BLOCKING=1`, `COMPOSER_NO_SECURITY_BLOCKING=1`, `--no-cooldown`, `--no-blocking` or `--no-security-blocking` | fails | Each one turns off the cooldown or the advisory blocking |
 | 5 | `config.allow-plugins` is not `true` and has no `"*": true` entry | fails | A plugin runs code during every Composer command |
 | 6 | `config.secure-http` is not `false` and `config.disable-tls` is not `true` | fails | Downloads without TLS can be changed on the way |
-| 7 | `composer.lock` is committed | fails | `composer install` and `composer audit --locked` need it |
+| 7 | `composer.lock` is committed | fails, unless `require-lockfile` is `false` | `composer install` and `composer audit --locked` need it. A library does not commit one: it sets `require-lockfile: false` (in `security.yml`: `composer-require-lockfile: false`) |
 | 8 | No `composer update` in `.github/workflows`, other CI files, Dockerfiles or `deploy*` files and folders | fails | `composer update` ignores the lock file and installs versions nobody reviewed |
 | 9 | No `--ignore-platform-reqs` outside production builds | not checked | Needs a person to tell a production build from a development build |
 | 10 | No repositories besides Packagist | warns | The cooldown does not apply to `vcs`, `path` and `artifact` repositories |

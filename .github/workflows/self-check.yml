@@ -262,6 +262,12 @@ jobs:
         with:
           working-directory: tests/fixtures/security
 
+      - name: verify-composer-hardening without composer.lock passes for a library
+        uses: ./.github/actions/verify-composer-hardening
+        with:
+          working-directory: tests/fixtures/security
+          require-lockfile: 'false'
+
       - name: The broken fixtures failed
         env:
           SCAN: ${{ steps.scan-blocked.outcome }}

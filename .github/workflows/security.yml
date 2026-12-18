@@ -69,6 +69,10 @@ on:
         description: "Lowest accepted min-release-age in .npmrc, in days. 7 or more. Example: '14'"
         type: string
         default: '7'
+      composer-require-lockfile:
+        description: "false for a PHP library that does not commit composer.lock. The Composer hardening check then passes without one, and the dependency audit is skipped."
+        type: boolean
+        default: true
       allowed-dev-scripts:
         description: "Newline-separated glob patterns of reviewed script files allowed in dev tool directories. `*` also matches `/`. Example: .claude/hooks/*.sh"
         type: string
@@ -189,6 +193,7 @@ jobs:
         uses: ./.scify-github/.github/actions/verify-composer-hardening
         with:
           working-directory: ${{ inputs.working-directory }}
+          require-lockfile: ${{ inputs.composer-require-lockfile }}
 
       - name: "Composer supply chain hardening: no composer.json"
         if: ${{ !cancelled() && hashFiles(format('{0}/composer.json', inputs.working-directory)) == '' }}
