@@ -15,9 +15,9 @@ in a different repository, `scify/scify-agent-tools`.
 
 ## Part 1: Use the shared workflows in another repository
 
-**Current release: `v0.3.2`.** Call every workflow with the commit SHA of the
-release and the version in a comment: `@be08dd6aeafbc55ecd46febd29075a973aa055c1 # v0.3.2`. Get the SHA
-with `git ls-remote https://github.com/scify/.github 'refs/tags/v0.3.2^{}'`.
+**Current release: `v0.4.0`.** Call every workflow with the commit SHA of the
+release and the version in a comment: `@13d84f2e990ebc04ba1aa1d2766643f4594054aa # v0.4.0`. Get the SHA
+with `git ls-remote https://github.com/scify/.github 'refs/tags/v0.4.0^{}'`.
 The tags are annotated: use the SHA of the `^{}` line. Do not call a workflow
 by tag or by `@main`.
 
@@ -44,9 +44,9 @@ the `/ci-setup` skill runs the same procedure.
 Read these files from the release tag, not from `main`:
 
 ```bash
-gh api 'repos/scify/.github/contents/workflow-templates/laravel-ci.yml?ref=v0.3.2' \
+gh api 'repos/scify/.github/contents/workflow-templates/laravel-ci.yml?ref=v0.4.0' \
   -H 'Accept: application/vnd.github.raw'
-gh api 'repos/scify/.github/contents/.github/workflows/README.md?ref=v0.3.2' \
+gh api 'repos/scify/.github/contents/.github/workflows/README.md?ref=v0.4.0' \
   -H 'Accept: application/vnd.github.raw'
 ```
 
@@ -68,9 +68,9 @@ Rules that cause failures when you break them:
    `DB_USERNAME` or `DB_PASSWORD` (see the guide's "Environment and database").
 
 2. **Workflows and actions by SHA.** Call a reusable workflow with
-   `@be08dd6aeafbc55ecd46febd29075a973aa055c1 # v0.3.2`. The organisation requires every action in a step
+   `@13d84f2e990ebc04ba1aa1d2766643f4594054aa # v0.4.0`. The organisation requires every action in a step
    to be pinned by full commit SHA, also actions from `scify/.github`. Do not
-   call `scify/.github/.github/actions/<name>@v0.3.2`: it fails. Use
+   call `scify/.github/.github/actions/<name>@v0.4.0`: it fails. Use
    `security.yml` instead, which runs both actions. Copy the Dependabot
    template too: its `github-actions` version updates move the SHA to each new
    release.
