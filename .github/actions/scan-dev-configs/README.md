@@ -31,7 +31,7 @@ Editor task files (`.vscode/tasks.json`) and agent permission lists (`.claude/se
 | `strict` | `'false'` | Fail on suspicious commands instead of warning. One of: `'true'`, `'false'` |
 
 ```yaml
-- uses: scify/.github/.github/actions/scan-dev-configs@be08dd6aeafbc55ecd46febd29075a973aa055c1 # v0.3.2
+- uses: scify/.github/.github/actions/scan-dev-configs@13d84f2e990ebc04ba1aa1d2766643f4594054aa # v0.4.0
   with:
     allowed-scripts: |
       .claude/hooks/*.sh
@@ -80,13 +80,13 @@ action with the other security checks. See the
 
 To use the action on its own, pin it to a full commit SHA. The organisation
 requires this for every action, including actions from `scify/.github`. A tag
-such as `@v0.3.2` fails. Get the SHA of a release with
-`git ls-remote https://github.com/scify/.github 'refs/tags/v0.3.2^{}'`:
+such as `@v0.4.0` fails. Get the SHA of a release with
+`git ls-remote https://github.com/scify/.github 'refs/tags/v0.4.0^{}'`:
 
 ```yaml
 steps:
   - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-  - uses: scify/.github/.github/actions/scan-dev-configs@be08dd6aeafbc55ecd46febd29075a973aa055c1 # v0.3.2
+  - uses: scify/.github/.github/actions/scan-dev-configs@13d84f2e990ebc04ba1aa1d2766643f4594054aa # v0.4.0
 ```
 
 ### 2. Placement
