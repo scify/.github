@@ -234,6 +234,33 @@ jobs:
         with:
           working-directory: tests/fixtures/security
 
+      # prefer-stable does not help: with the advisory block and the cooldown,
+      # composer update still chooses a dev branch.
+      - name: Set minimum-stability to dev with prefer-stable
+        working-directory: tests/fixtures/security
+        run: |
+          jq '.["minimum-stability"] = "dev" | .["prefer-stable"] = true' composer.json.orig > composer.json
+
+      - name: verify-composer-hardening with minimum-stability dev
+        id: composer-stability-dev
+        continue-on-error: true
+        uses: ./.github/actions/verify-composer-hardening
+        with:
+          working-directory: tests/fixtures/security
+
+      # Composer's default is stable, but the rule asks for the explicit value.
+      - name: Remove minimum-stability
+        working-directory: tests/fixtures/security
+        run: |
+          jq 'del(.["minimum-stability"])' composer.json.orig > composer.json
+
+      - name: verify-composer-hardening without minimum-stability
+        id: composer-stability-unset
+        continue-on-error: true
+        uses: ./.github/actions/verify-composer-hardening
+        with:
+          working-directory: tests/fixtures/security
+
       # The file searches read tracked files only, so the script is staged.
       - name: Restore composer.json and add a deploy script that runs composer update
         working-directory: tests/fixtures/security
@@ -286,6 +313,8 @@ jobs:
           LOOKALIKE: ${{ steps.npm-lookalike.outcome }}
           COMPOSER_WEAK: ${{ steps.composer-weak.outcome }}
           COMPOSER_ABANDONED: ${{ steps.composer-abandoned.outcome }}
+          COMPOSER_STABILITY_DEV: ${{ steps.composer-stability-dev.outcome }}
+          COMPOSER_STABILITY_UNSET: ${{ steps.composer-stability-unset.outcome }}
           COMPOSER_UPDATE: ${{ steps.composer-update.outcome }}
           COMPOSER_NOLOCK: ${{ steps.composer-nolock.outcome }}
         run: |
@@ -296,9 +325,11 @@ jobs:
           echo "verify-npm-hardening with a look-alike registry: $LOOKALIKE"
           echo "verify-composer-hardening without a cooldown: $COMPOSER_WEAK"
           echo "verify-composer-hardening with the abandoned audit ignored: $COMPOSER_ABANDONED"
+          echo "verify-composer-hardening with minimum-stability dev: $COMPOSER_STABILITY_DEV"
+          echo "verify-composer-hardening without minimum-stability: $COMPOSER_STABILITY_UNSET"
           echo "verify-composer-hardening with composer update in a deploy script: $COMPOSER_UPDATE"
           echo "verify-composer-hardening without composer.lock: $COMPOSER_NOLOCK"
-          for outcome in "$SCAN" "$SCAN_DDEV" "$SCAN_EXEC_HOST" "$NPM" "$LOOKALIKE" "$COMPOSER_WEAK" "$COMPOSER_ABANDONED" "$COMPOSER_UPDATE" "$COMPOSER_NOLOCK"; do
+          for outcome in "$SCAN" "$SCAN_DDEV" "$SCAN_EXEC_HOST" "$NPM" "$LOOKALIKE" "$COMPOSER_WEAK" "$COMPOSER_ABANDONED" "$COMPOSER_STABILITY_DEV" "$COMPOSER_STABILITY_UNSET" "$COMPOSER_UPDATE" "$COMPOSER_NOLOCK"; do
             [ "$outcome" = failure ] && continue
             echo "::error::An action passed on a fixture that it must reject."
             exit 1
