@@ -18,10 +18,11 @@ The numbers are the rule numbers of the `composer-harden` skill in the `scify-de
 | 8 | No `composer update` in `.github/workflows`, other CI files, Dockerfiles or `deploy*` files and folders | fails, except for a library | `composer update` ignores the lock file and installs versions nobody reviewed |
 | 9 | No `--ignore-platform-reqs` outside production builds | not checked | Needs a person to tell a production build from a development build |
 | 10 | No repositories besides Packagist | warns | The cooldown does not apply to `vcs`, `path` and `artifact` repositories |
-| 11 | No `dev-*` or `@dev` constraints, and `minimum-stability: dev` only with `prefer-stable: true` | warns | Dev versions have no release date, so the cooldown does not apply |
+| 11 | No `dev-*` or `@dev` constraints | warns | Dev versions have no release date, so the cooldown does not apply |
 | 12 | Dependabot or Renovate cooldown | not checked | Checked by the skill |
 | 13 | `composer audit` reports no advisories | not checked here | The `Dependency audit` check of `security.yml` runs it |
 | 14 | `config.policy.abandoned.audit` is `"fail"` (the deprecated `config.audit.abandoned` counts only when `config.policy.abandoned` is missing, as in Composer), and no file sets `COMPOSER_AUDIT_ABANDONED` or `--abandoned` to another value | fails | Without it, `composer audit` passes with abandoned packages |
+| 15 | `minimum-stability` is `"stable"`, set explicitly | fails | When the advisory block rejects the locked version and the cooldown rejects the fixed release, a lower stability lets `composer update` choose a dev or pre-release version, even with `prefer-stable: true` |
 
 **Libraries.** A PHP library sets the input `library: 'true'` (in `security.yml`: `composer-library: true`). A library commits no `composer.lock`, and its CI runs `composer update` to test the lowest and the newest versions it allows. So rules 7 and 8 do not apply. Rule 3 does not apply either: with no lock file, every CI run resolves fresh, and a cooldown blocks CI whenever a security fix is newer than the period. Composer reads `config.policy` only from the root package, so the apps that install the library keep their own cooldown.
 
@@ -36,7 +37,14 @@ composer require --dev "composer:^2.11" --no-update --no-plugins --no-scripts
 composer config policy.cooldown.period "7 days"
 composer config policy.abandoned.audit fail
 composer config --unset audit.abandoned
+composer config minimum-stability stable
 composer update --lock --no-plugins --no-scripts --no-interaction
+```
+
+Before you set `minimum-stability`, check that no locked package is a dev or pre-release version. This command must print nothing:
+
+```bash
+jq -r '.packages[], .["packages-dev"][] | select(.version | test("dev|alpha|beta|rc"; "i")) | .name' composer.lock
 ```
 
 Commit `composer.json` and `composer.lock`.

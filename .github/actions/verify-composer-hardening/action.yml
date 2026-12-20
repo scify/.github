@@ -144,6 +144,14 @@ runs:
           fail "config.policy.abandoned.audit must be \"fail\". Found: '${abandoned:-none}'. Composer ignores the deprecated config.audit.abandoned when config.policy.abandoned exists."
         fi
 
+        # Rule 15: when the advisory block rejects the locked version and the
+        # cooldown rejects the fixed release, a lower stability lets composer
+        # update choose a dev or pre-release version, even with prefer-stable.
+        stability=$(jq -r '.["minimum-stability"] // empty' composer.json)
+        if [ "$stability" != stable ]; then
+          fail "minimum-stability must be \"stable\". Found: '${stability:-none}'. Run: composer config minimum-stability stable"
+        fi
+
         if [ "$errors" -gt 0 ]; then
           echo "::error::Supply chain hardening check failed. Run /composer-harden or see .github/actions/verify-composer-hardening/README.md."
           exit 1
@@ -223,9 +231,5 @@ runs:
           | select((.value | startswith("dev-")) or (.value | contains("@dev")))
           | "Dev constraint: \(.key) \(.value)"' composer.json \
           | while IFS= read -r line; do echo "::warning::$line"; done
-        if [ "$(jq -r '.["minimum-stability"] // "stable"' composer.json)" = dev ] \
-          && [ "$(jq -r '.["prefer-stable"] // false' composer.json)" != true ]; then
-          echo "::warning::minimum-stability is dev without prefer-stable: true"
-        fi
 
         echo "Package sources checked."

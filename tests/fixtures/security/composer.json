@@ -16,5 +16,6 @@
                 "audit": "fail"
             }
         }
-    }
+    },
+    "minimum-stability": "stable"
 }
